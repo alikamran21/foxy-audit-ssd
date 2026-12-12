@@ -1,0 +1,190 @@
+services:
+  db:
+    image: postgres:16
+    container_name: foxy_pg
+    environment:
+      POSTGRES_USER: foxy
+      POSTGRES_PASSWORD: foxy
+      POSTGRES_DB: foxy
+    ports:
+      - "5432:5432"
+    volumes:
+      - foxy_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foxy -d foxy"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Run migrations to head, then exit. Everything below waits for this to succeed
+  # (nothing else migrated the schema before).
+  foxy-migrate:
+    build: .
+    container_name: foxy_migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql+psycopg://foxy:foxy@db:5432/foxy
+    command: alembic upgrade head
+
+  # One-shot: create a demo org + admin user (the API key is printed in its logs).
+  foxy-seed:
+    build: .
+    container_name: foxy_seed
+    depends_on:
+      foxy-migrate:
+        condition: service_completed_successfully
+    environment:
+      - DATABASE_URL=postgresql+psycopg://foxy:foxy@db:5432/foxy
+    command: >
+      python scripts/seed_org.py --name "Demo Corp"
+      --admin-email admin@demo.test --admin-password adminpass123
+
+  foxy-backend:
+    build: .
+    container_name: foxy_backend
+    depends_on:
+      db:
+        condition: service_healthy
+      foxy-migrate:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg://foxy:foxy@db:5432/foxy
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - GEMINI_TIMEOUT=${GEMINI_TIMEOUT:-12}
+      # #326 · reaches the container for the first time here. The old name is
+      # honoured as the fallback so a deploy/.env that already carries it keeps
+      # working; JUDGE_FAIL_CLOSED wins where both are set. Default unchanged.
+      - JUDGE_FAIL_CLOSED=${JUDGE_FAIL_CLOSED:-${GEMINI_FAIL_CLOSED:-false}}
+      # Both judges are optional. Pass the OpenAI settings through so the local
+      # compose stack exercises the same content-blind judge configuration as prod.
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-5.6}
+      - OPENAI_TIMEOUT=${OPENAI_TIMEOUT:-12}
+      # ⚠ QWEN IS THE AGENTIC JUDGE, AND THIS BLOCK IS AN ALLOWLIST. `23cddea`
+      # added these four to BOTH files under deploy/ and missed this one, so the
+      # local stack — the one the README tells a judge to run, and the one
+      # demo/agentic_demo.py drives — could not pass the key to the container at
+      # all. A filled-in backend/.env reached nothing and the judge returned
+      # `evaluator_unavailable` forever, honestly and invisibly: exactly the
+      # failure that commit's own message describes, in the file it skipped.
+      - QWEN_API_KEY=${QWEN_API_KEY:-}
+      - QWEN_MODEL=${QWEN_MODEL:-qwen-plus}
+      - QWEN_TIMEOUT=${QWEN_TIMEOUT:-12}
+      - QWEN_BASE_URL=${QWEN_BASE_URL:-https://dashscope-intl.aliyuncs.com/compatible-mode/v1}
+      - SESSION_SECRET=${SESSION_SECRET:-foxy_demo_session_secret}
+      - API_KEY_PEPPER=${API_KEY_PEPPER:-foxy_demo_pepper}
+      - PREVIOUS_API_KEY_PEPPER=${PREVIOUS_API_KEY_PEPPER:-}
+      - DEVICE_PEPPER=${DEVICE_PEPPER:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      # Admin site ("site 3") — staff cookie secret MUST differ from SESSION_SECRET in prod.
+      - STAFF_SESSION_SECRET=${STAFF_SESSION_SECRET:-foxy_demo_staff_session_secret}
+      - STAFF_COOKIE_DOMAIN=${STAFF_COOKIE_DOMAIN:-}
+      - ADMIN_CORS_ORIGINS=${ADMIN_CORS_ORIGINS:-http://localhost:5174,http://127.0.0.1:5174}
+      - ADMIN_IP_ALLOWLIST=${ADMIN_IP_ALLOWLIST:-}
+      # In/out traffic capture (IP/UA HMAC-hashed with the pepper, never raw).
+      - TRAFFIC_TRACKING_ENABLED=${TRAFFIC_TRACKING_ENABLED:-true}
+      - TRAFFIC_RETENTION_DAYS=${TRAFFIC_RETENTION_DAYS:-90}
+      # #563 · the billing switches, in both app services with config.py's defaults
+      # (deploy/docker-compose.prod.yml says why).
+      - REQUIRE_CARD_ON_FILE=${REQUIRE_CARD_ON_FILE:-false}
+      - CARD_GATE_GRANDFATHER_BEFORE=${CARD_GATE_GRANDFATHER_BEFORE:-}
+      - SUBSCRIPTION_LOCK_ENABLED=${SUBSCRIPTION_LOCK_ENABLED:-true}
+      - SUBSCRIPTION_PAST_DUE_GRACE_DAYS=${SUBSCRIPTION_PAST_DUE_GRACE_DAYS:-7}
+      - BILLING_CHANGE_NOTICE_DAYS=${BILLING_CHANGE_NOTICE_DAYS:-4}
+      - FIRST_RUN_TUTORIAL_ENABLED=${FIRST_RUN_TUTORIAL_ENABLED:-true}
+      # L25 · the two app pages, by name in their mounted folders, as in prod and dev2
+      - FOXY_DASHBOARD_HTML=/site/foxy-dashboard/foxy-audit-premium.html
+      - FOXY_ADMIN_HTML=/site/foxy-adminpage/index.html
+    volumes:
+      # The dashboard + ops-console HTML live at the repo root (outside this
+      # build context) in foxy-dashboard/ and foxy-adminpage/. L25 (#608): the
+      # FOLDERS, as prod and dev2 mount them, so each sign-in's own page
+      # (login.html) is beside its app page, where main.py reads it.
+      - ../foxy-dashboard:/site/foxy-dashboard:ro
+      - ../foxy-adminpage:/site/foxy-adminpage:ro
+      # P6c · avatar PNGs (AVATAR_DIR defaults to /data/avatars). A named volume
+      # like prod's, so the worker below sees the same files (#23).
+      - foxy_avatars:/data/avatars
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+
+  # Durable grading poller — drains the audit_logs Postgres outbox (app/worker.py).
+  # No Redis: the queue lives in Postgres, so this is stateless and restart-safe.
+  foxy-worker:
+    build: .
+    container_name: foxy_worker
+    depends_on:
+      db:
+        condition: service_healthy
+      foxy-migrate:
+        condition: service_completed_successfully
+    environment:
+      - DATABASE_URL=postgresql+psycopg://foxy:foxy@db:5432/foxy
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - GEMINI_TIMEOUT=${GEMINI_TIMEOUT:-12}
+      # #361 · the two peppers reach the worker too: it never fingerprints, but a
+      # setting present in one app service and absent from the other is the shape
+      # test_deploy_env_passthrough exists to refuse (the #326 lesson).
+      - API_KEY_PEPPER=${API_KEY_PEPPER:-foxy_demo_pepper}
+      - PREVIOUS_API_KEY_PEPPER=${PREVIOUS_API_KEY_PEPPER:-}
+      - DEVICE_PEPPER=${DEVICE_PEPPER:-}
+      # #326 · reaches the container for the first time here. The old name is
+      # honoured as the fallback so a deploy/.env that already carries it keeps
+      # working; JUDGE_FAIL_CLOSED wins where both are set. Default unchanged.
+      - JUDGE_FAIL_CLOSED=${JUDGE_FAIL_CLOSED:-${GEMINI_FAIL_CLOSED:-false}}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-5.6}
+      - OPENAI_TIMEOUT=${OPENAI_TIMEOUT:-12}
+      # ⚠ QWEN IS THE AGENTIC JUDGE, AND THIS BLOCK IS AN ALLOWLIST. `23cddea`
+      # added these four to BOTH files under deploy/ and missed this one, so the
+      # local stack — the one the README tells a judge to run, and the one
+      # demo/agentic_demo.py drives — could not pass the key to the container at
+      # all. A filled-in backend/.env reached nothing and the judge returned
+      # `evaluator_unavailable` forever, honestly and invisibly: exactly the
+      # failure that commit's own message describes, in the file it skipped.
+      - QWEN_API_KEY=${QWEN_API_KEY:-}
+      - QWEN_MODEL=${QWEN_MODEL:-qwen-plus}
+      - QWEN_TIMEOUT=${QWEN_TIMEOUT:-12}
+      - QWEN_BASE_URL=${QWEN_BASE_URL:-https://dashscope-intl.aliyuncs.com/compatible-mode/v1}
+      # usage_daily rollups + traffic partition create/drop run in this worker.
+      - USAGE_ROLLUP_INTERVAL=${USAGE_ROLLUP_INTERVAL:-300}
+      - TRAFFIC_RETENTION_DAYS=${TRAFFIC_RETENTION_DAYS:-90}
+      # #563 · the billing switches, in both app services with config.py's defaults
+      # (deploy/docker-compose.prod.yml says why).
+      - REQUIRE_CARD_ON_FILE=${REQUIRE_CARD_ON_FILE:-false}
+      - CARD_GATE_GRANDFATHER_BEFORE=${CARD_GATE_GRANDFATHER_BEFORE:-}
+      - SUBSCRIPTION_LOCK_ENABLED=${SUBSCRIPTION_LOCK_ENABLED:-true}
+      - SUBSCRIPTION_PAST_DUE_GRACE_DAYS=${SUBSCRIPTION_PAST_DUE_GRACE_DAYS:-7}
+      - BILLING_CHANGE_NOTICE_DAYS=${BILLING_CHANGE_NOTICE_DAYS:-4}
+      - FIRST_RUN_TUTORIAL_ENABLED=${FIRST_RUN_TUTORIAL_ENABLED:-true}
+    volumes:
+      # #23 / #24 · `usage.purge_deleted_workspaces` runs in this container every
+      # USAGE_ROLLUP_INTERVAL and unlinks purged workspaces' avatar PNGs through
+      # THIS mount; without it the purge refuses (an ERROR every pass, rows left
+      # whole), which is what the local stack did until this line existed.
+      - foxy_avatars:/data/avatars
+    command: python -m app.worker_main
+    # Healthy only if the poller wrote a heartbeat in the last 30s (detects a hang).
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import os,psycopg,datetime as d,sys; u=os.environ['DATABASE_URL'].replace('+psycopg',''); c=psycopg.connect(u); r=c.execute('SELECT beat_at FROM worker_heartbeat WHERE id=1').fetchone(); c.close(); sys.exit(0 if r and r[0] and (d.datetime.now(d.timezone.utc)-r[0]).total_seconds()<30 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  foxy_pgdata:
+  foxy_avatars:

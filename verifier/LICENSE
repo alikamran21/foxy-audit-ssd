@@ -1,0 +1,112 @@
+Foxy Audit Verifier -- Licence and Use Grant
+
+DRAFT -- NOT LEGALLY REVIEWED. Written by engineers on 12 September 2026 to close
+a real gap (see "Why this file exists" below), not drafted by counsel. Flagged
+for legal review. The intent stated here is the owner's decision; the exact
+wording is not final.
+
+Copyright (c) 2026 Foxy Audit Contributors. All rights reserved.
+
+This file ships inside every foxy-audit-export.zip as LICENSE.txt, so it is
+deliberately plain ASCII: an auditor may open it in whatever editor their bank
+issued them. Keep it that way -- a drift guard ships it byte-for-byte.
+
+
+1. THIS SOFTWARE IS NOT OPEN SOURCE
+-----------------------------------
+
+foxy_verify.py and the rest of this directory are proprietary to Foxy Audit
+Contributors. They were licensed under the MIT License until 12 September 2026,
+when the repository moved to an open-core split (issue #318) and only sdk/
+remained MIT. This file replaces the MIT grant for this directory.
+
+
+2. THE USE GRANT
+----------------
+
+If you hold a Foxy Audit log export or evidence pack -- whether you are the Foxy Audit customer
+who produced it or a third party they gave it to -- Foxy Audit Contributors grant
+you a perpetual, worldwide, royalty-free, non-exclusive licence to:
+
+  (a) RUN the verifier, on any machine, any number of times, for any purpose
+      including a commercial audit you are paid to perform;
+
+  (b) READ and inspect its source. This is not incidental. A verifier you may
+      not read cannot be checked, and a verifier that cannot be checked proves
+      nothing;
+
+  (c) RETAIN your copy for as long as you retain the evidence it verifies, with
+      no obligation to come back to us and no dependence on us still existing;
+      and
+
+  (d) PASS IT ON, together with a Foxy Audit export, to your auditors,
+      regulators, insurers, counsel or any other party you are showing that
+      evidence to. They receive this same grant on the same terms, and you
+      may -- and should -- pass this licence text on with it, since it is how
+      they learn what those terms are. Copying and passing on this licence text
+      alongside the verifier is expressly permitted, whatever Section 3 says
+      about the verifier itself.
+
+You may modify your copy to run it in your own environment, and you may show a
+modification to the people in (d) when explaining what you did.
+
+  (e) FOR THE AVOIDANCE OF DOUBT, because the main use of this tool sits
+      close to the boundary in Section 3: an audit firm may run the verifier
+      as part of a paid engagement, on exports belonging to any number of
+      its clients, and may install it on its own machines and internal
+      systems to do so. That is permitted use under (a), not an offer of the
+      verifier "as or within a service". What Section 3 forbids is making
+      the verifier ITSELF the thing supplied -- hosting it for third parties
+      to use, bundling it into a product you distribute, or offering access
+      to it as a feature. Checking your client's evidence with it is the
+      purpose of the grant.
+
+
+3. WHAT IS NOT GRANTED
+----------------------
+
+You may not redistribute the verifier detached from a Foxy Audit export, sell
+it, offer it as or within a service, or publish it or a modified version of it
+for general availability. No trademark rights are granted: "Foxy Audit" and the
+fox mark are unregistered marks of Foxy Audit Contributors.
+
+!! THE COST OF THIS, STATED PLAINLY. Under MIT anyone could have republished this
+verifier, so it could have outlived Foxy Audit as a company in someone else's
+hands. It no longer can. An auditor can run it, keep it and hand it to the next
+person in the evidence chain, which is what an audit actually needs -- but the
+tool is no longer independently redistributable, and the "verify without
+trusting Foxy" claim is narrower than it was. That trade was put to the owner
+with the cost in front of them and taken deliberately.
+
+
+4. WHY THIS FILE EXISTS
+-----------------------
+
+foxy_verify.py ships inside every foxy-audit-export.zip
+(backend/app/export_bundle.py). Until this file, the only thing granting the
+recipient any right to run, keep or share it was the repository's root MIT
+LICENSE. Narrowing that to sdk/ without writing this would have handed auditors
+a file with no licence at all -- replacing a stated freedom with a silent gap,
+which is worse than either licence. Naming the grant was engineering work; its
+final wording is counsel's.
+
+
+5. NO WARRANTY
+--------------
+
+In this Section, "the Software" means foxy_verify.py and everything else in
+the verifier/ directory of the Foxy Audit repository, together with every
+copy of them distributed under this licence -- including the copy vendored at
+backend/app/bundled/foxy_verify.py, the copy inside any foxy-audit-export.zip,
+and this licence text itself in every copy it travels in (verifier/LICENSE, the
+vendored backend/app/bundled/LICENSE.txt, and the LICENSE.txt member of any
+foxy-audit-export.zip) -- and any modification of them you make under Section
+2. The term is defined here because the MIT paragraph that used to define it
+was removed when this directory stopped being MIT.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

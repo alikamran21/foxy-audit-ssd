@@ -1,0 +1,21 @@
+# What `COPY . .` in the Dockerfile must NOT bake into the image.
+#
+# ⚠ #349 · A DOTENV BAKED INTO THE IMAGE IS A SETTING COMPOSE SILENTLY OVERRIDES.
+# config.py reads `.env` from the working directory, and backend/.env is
+# gitignored -- so it exists on a build host and not in the repo, and without
+# this file `COPY . .` shipped it inside the image. Every compose environment
+# line is `NAME=${NAME:-default}`, and pydantic-settings ranks a real
+# environment variable above a dotenv, so a host that had baked
+# GEMINI_FAIL_CLOSED=true (or an API key) into the image got the compose
+# default injected on top and ran fail-open -- or keyless -- without a word.
+# There is one place a deployment's settings come from, deploy/.env, and it
+# is interpolated by compose at run time. Nothing here is baked.
+.env
+.env.*
+!.env.example
+
+# Build-context bloat with no effect on what runs.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

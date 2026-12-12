@@ -1,0 +1,15 @@
+# Test-only dependencies for backend/tests — what ci.yml's backend-integration
+# job installs BESIDE requirements.txt. Runtime pins stay in requirements.txt;
+# nothing here reaches a container.
+#
+# ⚠ #355 · `httpx2`, NOT `httpx`. Starlette 1.3 imports `httpx2 as httpx` in
+# starlette/testclient.py and falls back to `httpx` with a
+# StarletteDeprecationWarning; the fallback goes whenever Starlette drops it,
+# and that would break every TestClient-driven test file at import. The swap
+# was proven behaviour-neutral on 2026-09-20: the full integration suite in a
+# fresh venv built from requirements.txt + this file, on httpx2 with httpx
+# absent, passed with the same count as on httpx. tests/integration/
+# test_pinned_environment.py pins the transport TestClient actually loaded.
+pytest==9.1.1
+httpx2==2.13.0
+pyyaml==6.0.3

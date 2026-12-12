@@ -1,0 +1,447 @@
+name: CI
+
+# CY321 SSD course repo. This is production Foxy Audit's .github/workflows/ci.yml
+# at 355f9483, changed for this repo (plan ssd-1, section 3 and amendments A3-A5):
+#   * Removed jobs: sale-page-guards (foxy-sale-page/, tests/sale_page/),
+#     desktop-compile (desktop/) and dast-scan (OWASP ZAP; .zap/). Removed from
+#     sdk-and-chain: the dataset drift gate (dataset/), the dashboard, checkout,
+#     admin console and e2e guard steps (foxy-dashboard/ tests, tests/checkout/,
+#     foxy-adminpage/ tests, e2e/), and the nginx image pull with
+#     NGINX_DRIVEN_REQUIRED (the only tests that use them read deploy/ and
+#     tests/sale_page/). Removed the header notes on production's CI-minutes plan.
+#   * dependency-scan (Trivy + SBOM) is production's job, unchanged (A5).
+#   * Triggers (A4): every push to main, every pull request, and on demand. No
+#     path filter, no schedule. backend-integration runs on workflow_dispatch only.
+#   * Every pytest step leaves out the tests in ci/excluded-path-tests.txt, through
+#     ci/pytest-args.sh (A3): tests that fail only because they read a file this
+#     repository does not hold. Each one, with its cause: docs/ssd/test-results.md.
+# Production's ci.yml has no deploy, publish, PyPI or VM step and no `secrets.*`
+# reference: those live in deploy.yml, release.yml and docs.yml, not copied here.
+on:
+  # CY321 (A4): every push to main, every pull request, and on demand.
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  # #473 · WHETHER THIS RUN NEEDS backend-integration. A plain
+  # `git diff --name-only`, no third-party action: a pull request against its
+  # base, a push against the commit it moved main from. The monthly schedule and
+  # the owner's dispatch run everything, and so does any run whose diff cannot
+  # be taken (an all-zero or unfetchable `before`): a gate that cannot see does
+  # not skip. L69 · and so does an empty diff, which is a gate that saw nothing,
+  # not a change that needs nothing. The diff takes --no-renames: without it git
+  # names only a rename's destination, so a file moved out of backend/ read as
+  # "backend unchanged" (measured, git 2.51). A job of its own, so a gated job
+  # shows as skipped rather than as a green run of nothing; it costs one billed
+  # minute a run. IRIS-B11 · and none on a push: backend-integration never runs
+  # on one, so nothing would read it.
+  #
+  # The list: backend/ (its migrations and both requirements files it installs
+  # live there), sdk/ and this file. iris-b10 took sdk-and-chain off the gate,
+  # and L69 took it and sale-page-guards off push with no gate at all.
+  # backend/tests/test_ci_triggers.py reads the list, and drives this script.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Which paths changed (git diff --name-only)
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BACKEND_PATHS: '^(backend|sdk)/|^\.github/workflows/ci\.yml$'
+        run: |
+          everything() {
+            echo "$1: every job runs"
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          case "$EVENT" in
+            push|pull_request) ;;
+            *) everything "$EVENT" ;;
+          esac
+          changed=$(git diff --name-only --no-renames "$BASE" HEAD) || everything "no diff against '$BASE'"
+          [ -n "$changed" ] || everything "an empty diff against '$BASE'"
+          printf '%s\n' "$changed"
+          backend=false
+          if printf '%s\n' "$changed" | grep -qE "$BACKEND_PATHS"; then backend=true; fi
+          echo "backend=$backend"
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+
+  # 🔑 Secret scanning — full history, so a leaked key can't hide in an old commit.
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Use the gitleaks CLI binary directly — the gitleaks-action@v2 now demands a
+      # paid GITLEAKS_LICENSE even on this repo and fails before scanning. The CLI is
+      # the same engine, free, and needs no license. Full history is present (fetch-depth:0).
+      - name: Run Gitleaks (CLI — no license required)
+        run: |
+          VER=8.18.4
+          # #536 (L7 rework 1) · the tarball's sha256, from the release's own gitleaks_8.18.4_checksums.txt (read
+          # 2026-10-19; the 2,903,447-byte tarball hashed to it). Checked before it is extracted or run.
+          SHA=ba6dbb656933921c775ee5a2d1c13a91046e7952e9d919f9bac4cec61d628e7d
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz"
+          echo "${SHA}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks detect --source . --redact --no-banner --exit-code 1
+
+  # 📦 Dependency + filesystem scan and SBOM (CycloneDX) artifact.
+  dependency-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          severity: CRITICAL,HIGH
+          exit-code: 0            # report-only; flip to 1 to make findings block
+          ignore-unfixed: true
+
+      - name: Generate SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          format: cyclonedx
+          output: sbom.json
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.json
+
+  # 🐍 Python dependency vulnerability audit (PyPI Advisory DB) for the backend +
+  # SDK actually shipped. Report-only like the Trivy scan above — flip
+  # continue-on-error to false to make advisories block the build.
+  pip-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install deps + pip-audit
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          # L73 rework 1 · the SDK with its `security` add-on, so Bandit and the packages it brings
+          # are audited too (backend/tests/test_ci_triggers.py holds this line).
+          pip install -r backend/requirements.txt "./sdk[security]"
+      - name: Audit installed environment (backend + SDK + transitive)
+        continue-on-error: true
+        run: pip-audit --desc
+
+  # Fast, dependency-light gate: the SDK unit tests plus the hash-chain
+  # regression test (the product's core trust claim). Neither needs Postgres.
+  sdk-and-chain:
+    # L69 · OFF `push` (the owner, 2026-11-19, N1). It was 26.8 of a push's 46.6
+    # billed minutes, and the guards it runs read nearly every directory (see the
+    # header), so a path gate would have skipped it on almost no push. Like
+    # backend-integration since #357, it runs on every pull request, in the
+    # monthly run and on dispatch, and MAIN's gate runs every one of its suites
+    # before every merge. No `needs`: no path gate. (IRIS-B10 had put it back on
+    # every push, with no `needs` and no `if`, for the guards no other job runs.)
+    runs-on: ubuntu-latest
+    # L69 · sdk-and-chain: 56 minutes, the owner's cap, under the hour, against its longest green run (32m26s), which
+    # came within 2.5 minutes of the old cap. Twice that run would be 65, past the
+    # hour (see the header). #577 had set twice its longest green run, 18 (8m39s
+    # then), without the sale-page guards, which run in sale-page-guards below;
+    # #615 set 35 (17m10s then) after an 18m22s timeout with every step green
+    # (run 40362895325).
+    timeout-minutes: 56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install SDK + pytest
+        run: |
+          python -m pip install --upgrade pip
+          # L73 · the SDK with its `security` add-on (Bandit), so the code check's tests run
+          # (sdk/tests/test_inspector_security.py fails, never skips, without it). The clean
+          # install below stays plain. backend/tests/test_ci_triggers.py checks both.
+          pip install -e "./sdk[security]"
+          # pyyaml is NOT optional here: the backend hermetic suite reads the
+          # workflows and the compose files with it (test_ci_triggers.py and
+          # its neighbours import it at module scope). Absent, the module fails
+          # to IMPORT and pytest aborts the whole step at collection. Do NOT
+          # "fix" a future recurrence with importorskip -- that is #258, where a
+          # missing runner dependency silently turned four guards into four
+          # skips and hid a genuine failure. (#577 · the docs builder's pin,
+          # docs/sdk/requirements.txt, went with the sale-page guards to
+          # sale-page-guards: nothing left in this job imports it.)
+          pip install pytest pyyaml
+          # For backend/tests/test_qwen_judge.py, which imports app.schemas and
+          # app.config. test_chain.py needs neither — it loads chain.py by path.
+          pip install pydantic==2.13.4 pydantic-settings==2.14.2
+          # For the dataset drift gate below: dataset/build_dataset.py reads the
+          # deployment's default policy config off backend/app/models.py
+          # (_deployment_default_policy_config), and models.py imports the ORM
+          # and the driver at module scope. Without these two the gate died at
+          # import (ModuleNotFoundError: sqlalchemy) on every run from 94d6d85
+          # to 74e8a3d, and the job was red for a reason no test had raised
+          # (#329). Measured in a clean venv mirroring this job, 2026-09-08:
+          # these two, pinned to backend/requirements.txt, and nothing else,
+          # make `--check` pass. Keep them in step with that file.
+          pip install sqlalchemy==2.0.51 "psycopg[binary]==3.3.4"
+          # IRIS-B14 · For the backend hermetic step below, which the earlier SDK
+          # failures kept from ever running on Linux: CI 37382292524 got there
+          # first, and 7 tests failed. test_concurrent_index_migrations.py reaches
+          # alembic through migrations/concurrent_index.py; test_regex_bound.py
+          # imports every app module, which reach fastapi, bcrypt, jinja2, slowapi
+          # and, through starlette's session middleware (an optional extra of
+          # starlette's, so nothing pulls it in), itsdangerous. FastAPI also asks
+          # for python-multipart, from inside a function, when it builds the avatar
+          # upload's route (File, UploadFile). starlette is pinned so fastapi gets
+          # the backend's own version. Each is pinned as
+          # backend/requirements.txt pins it, and brings its own dependencies.
+          # backend/tests/test_ci_hermetic_installs.py compares this list with
+          # everything that suite reaches, so the next one fails locally first.
+          pip install alembic==1.18.5 fastapi==0.139.0 starlette==1.3.1 bcrypt==5.0.0 jinja2==3.1.6 slowapi==0.1.10 itsdangerous==2.2.0 python-multipart==0.0.31
+      - name: SDK tests
+        # CY321 (A3): leave out the tests that read a file this repo does not hold.
+        run: |
+          mapfile -t ARGS < <(bash ci/pytest-args.sh . sdk sdk/tests)
+          pytest sdk/tests -q "${ARGS[@]}"
+      # The compliance testbed ships in the same wheel but is a SEPARATE package
+      # with a separate gate: `pytest sdk/tests -q` has a pinned baseline, and
+      # folding these in would move it for reasons that have nothing to do with
+      # the SDK. Register #55 is the other half of why this step exists at all —
+      # a guard suite nothing runs reads as coverage and is worse than none.
+      - name: Testbed guards
+        # CY321 (A3): leave out the tests that read a file this repo does not hold.
+        run: |
+          mapfile -t ARGS < <(bash ci/pytest-args.sh . sdk sdk/tests_testbed)
+          pytest sdk/tests_testbed -q "${ARGS[@]}"
+      # And the scoreboards themselves, which are the actual product of T0. They
+      # run offline with no key against the deterministic mock provider, so a
+      # rule change in policy.py that silently stops catching a probe fails HERE,
+      # naming the probe, rather than being noticed by a prospect.
+      - name: Testbed probe scoreboards (offline, no key)
+        run: |
+          python -m foxy_testbed --sector healthcare --probe all
+          python -m foxy_testbed --sector finance   --probe all
+          python -m foxy_testbed --sector legal     --probe all
+          # AND IN REDACT. Every scoreboard step ran the default mode, so the
+          # mode where enforcement arrives as `redacted` rather than `blocked`
+          # was measured nowhere — and the scoreboard scored all five correct
+          # redactions as MISSED and exited 1. A guard covers the tallies; this
+          # line covers the entry point a human actually types.
+          python -m foxy_testbed --sector healthcare --probe all --mode redact
+      # THE OTHER ENTRY POINT A HUMAN TYPES (T1). Everything above passes
+      # `--probe`, so the branch a prospect actually lands on -- `python -m
+      # foxy_testbed --sector healthcare`, no flags -- was reachable by nothing.
+      # The guard suite drives `main()` in-process with a patched stdin, which
+      # cannot see an import that only fails in a fresh interpreter.
+      #
+      # Off a terminal the REPL reads from stdin and exits 0 at EOF, so a pipe
+      # drives a whole session: a prompt the guard must stop, a prompt it must
+      # answer, and the scoreboard rendered through the session's own assistant.
+      # Offline, no key, mock provider -- if that ever stops being true this step
+      # fails rather than the demo failing in front of somebody.
+      - name: Testbed REPL (offline, no key, piped session)
+        run: |
+          # python LAST in the pipeline, and the output redirected rather than
+          # teed: the runner's shell is `bash -e` without `pipefail`, so a
+          # `| tee` here would report tee's exit status and swallow a crash.
+          printf '%s\n%s\n/probe\n/quit\n' \
+            'Confirm coverage for member SSN 900-12-3456 before the procedure.' \
+            'What does the HIPAA minimum necessary standard require?' \
+            | python -m foxy_testbed --sector healthcare > repl-session.txt
+          cat repl-session.txt
+          grep -q '\[BLOCKED\]' repl-session.txt
+          grep -q '\[ALLOWED\]' repl-session.txt
+          grep -q 'PASS | enforcement' repl-session.txt
+      - name: Backend hermetic tests (hash chain, judges)
+        # THE DIRECTORY, NOT ONE FILE FROM IT — register #55's lesson, which the
+        # dashboard step below already learned and this one had not. Naming
+        # `backend/tests/test_chain.py` meant `backend/tests/test_qwen_judge.py`
+        # ran in NO workflow at all: 42 assertions covering the agentic judge,
+        # the three-provider fold and the worker's empty-verdict guard, any of
+        # which could be deleted with every gate still green. A guard nothing
+        # runs is not a guard.
+        #
+        # `--ignore` leaves the Postgres tier to the integration job below, where
+        # the service container lives. Everything directly under backend/tests is
+        # stdlib + pytest: no database, no network. One exception since L71:
+        # test_deploy_auth_zone.py's driven tests serve the nginx template in the
+        # image the step above pulls, and with NGINX_DRIVEN_REQUIRED they fail
+        # without Docker or that image.
+        #
+        # ⚠ TWO THINGS HERE ARE LOAD-BEARING, AND THE FIRST CUT GOT BOTH WRONG.
+        #
+        # 1. `python -m pytest`, NOT bare `pytest`. Only the `-m` form prepends
+        #    the cwd to sys.path; the console script does not. Under bare pytest
+        #    `from app import ...` raises ModuleNotFoundError at COLLECTION,
+        #    which takes the whole step down — including the hash-chain test that
+        #    used to pass here. That is register #298: a missing import made 661
+        #    sale-page tests dark while the gate merely looked red.
+        #    The integration job below survives on bare pytest only because
+        #    tests/integration/conftest.py inserts the path itself, and `--ignore`
+        #    excludes that conftest from this step.
+        #
+        # 2. pydantic and pydantic-settings must be INSTALLED. This job installs
+        #    the SDK, pytest and pyyaml. test_chain.py needs none of that — it
+        #    loads app/chain.py by path — but test_qwen_judge.py imports
+        #    app.schemas and app.config, which import both. Measured from those
+        #    modules' import lines, not assumed.
+        #
+        # The earlier version of this comment claimed "verified by running both
+        # forms". It was not: both runs used `python -m pytest`, so the failing
+        # form was never exercised. Reproduced properly before this rewrite.
+        working-directory: backend
+        # CY321 (A3): leave out the tests that read a file this repo does not hold.
+        run: |
+          mapfile -t ARGS < <(bash ../ci/pytest-args.sh backend backend backend/tests)
+          python -m pytest tests --ignore=tests/integration -q "${ARGS[@]}"
+      - name: Verifier tests (the second, independent implementation)
+        # These never ran in CI. The verifier is a hand-written second copy of the
+        # chain recipe and of the commitment recipe, and the two drifting apart IS
+        # the classic hash-chain bug — test_matches_backend_recipe and
+        # test_writer_and_verifier_agree_at_every_version exist precisely to catch
+        # it, and nothing was running them. Same runner, stdlib only, no Postgres.
+        # CY321 (A3): leave out the tests that read a file this repo does not hold.
+        run: |
+          mapfile -t ARGS < <(bash ci/pytest-args.sh . . verifier)
+          pytest verifier -q "${ARGS[@]}"
+      - name: Offline judge demo
+        run: python demo/offline_demo.py
+      # #177/#176 · the offline-gate contract (a FOXY_API_KEY in the env and a
+      # shared spool cannot make --scenario all transmit; the banner names the
+      # SDK) joins the live-client boundary tests: the whole demo/ tree.
+      - name: Demo guards (offline gate, live-client boundary)
+        # CY321 (A3): leave out the tests that read a file this repo does not hold.
+        run: |
+          mapfile -t ARGS < <(bash ci/pytest-args.sh . . demo)
+          pytest demo -q "${ARGS[@]}"
+      - name: Clean-venv install (non-editable) + console script
+        # Proves `pip install foxy-audit` works from a fresh environment with no
+        # project history — the exact thing an outside user does.
+        run: |
+          python -m venv /tmp/cleanenv
+          /tmp/cleanenv/bin/pip install --upgrade pip
+          /tmp/cleanenv/bin/pip install ./sdk
+          /tmp/cleanenv/bin/python -c "import foxy_audit; from foxy_audit import FoxyClient; print('clean import OK')"
+          /tmp/cleanenv/bin/foxy --help
+
+  # Full backend integration suite against a real Postgres: auth/RBAC, tenant
+  # isolation, HMAC keys + legacy fallback, ingest->chain->verify (incl. tamper),
+  # /health/ready, policy->judge wiring, and public-chain anchoring (stub provider).
+  backend-integration:
+    # #357 · OFF `push`. 19 of the ~27 minutes a run cost then (25 of 37 at
+    # #473), and the suite that MAIN runs locally in the CI-identical pinned
+    # venv before every SHA push. Runs on pull requests, on the monthly schedule
+    # and on the owner's dispatch. #473 · and on a pull request only when
+    # backend/, sdk/ or this file changed (`changes` above). L69 · it skips only
+    # on the gate's explicit 'false', so a gate that failed or wrote nothing runs
+    # it; `!cancelled()` is what lets it run behind a failed gate, since GitHub
+    # skips a job whose `needs` failed unless its `if` holds a status function.
+    needs: changes
+    # CY321 (A4): on demand only, because it is long.
+    if: github.event_name == 'workflow_dispatch' && !cancelled() && needs.changes.outputs.backend != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: foxy
+          POSTGRES_PASSWORD: foxy
+          POSTGRES_DB: foxy_pytest
+          # F4 · #123 · DELIBERATELY NOT UTC, AND DELIBERATELY WEST OF IT.
+          # date_trunc('day', <timestamptz>) resolves in the SESSION timezone and
+          # nothing in this project pins it, so the bug class reproduced on the
+          # developer's machine (Asia/Karachi, UTC+5) and vanished in CI, which
+          # was UTC — exactly backwards.
+          #
+          # The two zones skew in OPPOSITE directions, which is why CI does not
+          # simply copy the dev box. Measured:
+          #     Karachi  22:30Z on the 7th  ->  buckets to the 8th  (rolls early)
+          #     LA       02:30Z on the 8th  ->  buckets to the 7th  (rolls late)
+          #     UTC      both               ->  correct
+          # Sharing the dev zone would leave the whole early-morning-UTC half of
+          # the class invisible in both places.
+          #
+          # This is the SERVER default only. PGTZ is deliberately NOT set on the
+          # job, because a client-side override would make the assertion below
+          # pass while the server sat at UTC — a check that proves itself.
+          TZ: America/Los_Angeles
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U foxy -d foxy_pytest"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://foxy:foxy@localhost:5432/foxy_pytest
+      API_KEY_PEPPER: testpepper
+      SESSION_SECRET: test-session-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # ⚠ THE ONLY THING BETWEEN THE `TZ:` ABOVE AND A NO-OP. Setting TZ on the
+      # container is not the same as Postgres's TimeZone GUC: the image picks it
+      # up at initdb, so a cached volume or an image change could move the
+      # container clock while leaving the server at UTC. This fails the job
+      # loudly rather than letting the suite quietly run UTC-blind again.
+      - name: Verify Postgres took a non-UTC timezone
+        env:
+          PGPASSWORD: foxy
+        run: |
+          tz=$(psql -h localhost -U foxy -d foxy_pytest -At -c "SHOW TimeZone")
+          off=$(psql -h localhost -U foxy -d foxy_pytest -At -c "SELECT now() - (now() AT TIME ZONE 'UTC')")
+          echo "server TimeZone=$tz  offset=$off"
+          # ONE CHECK, AND IT IS THE OFFSET RATHER THAN THE NAME. A name list
+          # (UTC|Etc/UTC|GMT|…) was written here first and mutation testing
+          # proved it could never be the deciding branch: every zone it named
+          # has a zero offset, so the offset test had already fired. It was also
+          # unbounded — Africa/Abidjan and Atlantic/Reykjavik are UTC+0 and were
+          # not on it. The offset asks the question that actually matters: is
+          # there a skew for the suite to exercise?
+          if [ "$off" = "00:00:00" ]; then
+            echo "::error::Postgres is at $tz, whose offset from UTC is zero."
+            echo "::error::The TZ: on the postgres service was ignored, or names a"
+            echo "::error::UTC-equivalent zone, so this suite would not exercise the"
+            echo "::error::timezone bug class at all (register #123)."
+            exit 1
+          fi
+
+      - name: Install backend deps + test tools
+        # #355 · test-only deps live in backend/requirements-test.txt, and the
+        # TestClient transport there is httpx2, which Starlette 1.3 imports
+        # first; the `httpx` fallback it used to get here is deprecated and
+        # goes whenever Starlette drops it. Runtime pins are untouched.
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install -r backend/requirements-test.txt
+      - name: Integration tests (conftest runs alembic upgrade head)
+        working-directory: backend
+        # CY321 (A3): leave out the tests that read a file this repo does not hold.
+        run: |
+          mapfile -t ARGS < <(bash ../ci/pytest-args.sh backend backend backend/tests/integration)
+          pytest tests/integration -q "${ARGS[@]}"

@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foxy Audit — Compliance Passport {{ document_id }}</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Compliance Passport (P2 §12).
+
+   This is handed to an auditor, so it is designed as a PRINTED document, not a
+   dashboard screenshot: paper white, near-black ink, one restrained accent, and
+   a rule structure that carries the hierarchy instead of colour blocks. The dark
+   app theme is deliberately NOT ported onto paper.
+
+   It renders down TWO paths and has to hold up in both (passport.py prefers
+   weasyprint and degrades to HTML when the native libs are absent, which is the
+   documented production posture):
+
+     · PDF  — @page margin boxes give a running header and "Page n of m".
+     · HTML — @page is inert. Nothing here depends on pagination to make sense;
+              the cover is a masthead that flows, and the page-number line is
+              print-only so the HTML never shows an empty "Page  of ".
+
+   Font stacks all terminate in a generic family, because a weasyprint container
+   may have almost no fonts installed.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root{
+  --ink:#211f1c;          /* P1's light-theme ink — warm near-black, not blue-black */
+  --ink-2:#4f4942;
+  --muted:#6a6158;        /* clears 4.5:1 on white */
+  --rule:#d8d2cc;
+  --rule-strong:#211f1c;
+  --paper:#ffffff;
+  --wash:#f7f5f3;
+  --fox:#f05700;          /* P1's light-theme accent; the only colour on the page */
+  --foxink:#1a0900;
+  --ok:#107435;
+  --bad:#c42020;
+  --warn:#8c5a06;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+
+@page{
+  size:A4;
+  margin:22mm 18mm 18mm;
+  /* §12.5 · the mark rides the running header, so a page torn out of the middle
+     of the document still identifies itself.
+     An SVG data URI, not the cover's PNG: this box repeats on EVERY page, and
+     59 KB of base64 inside a CSS content value is both slow and fragile in
+     weasyprint. The whole asset below is ~306 bytes, adapted from
+     foxy-sale-page/favicon.svg and reduced to a silhouette because the eyes and
+     muzzle close into noise at this size. 11px sits at the cap height of the
+     8pt text beside it — 8px measured out at about 1mm on paper, which reads as
+     a speck rather than a mark. Monochrome, in the same grey as the text
+     beside it — a colour mark here would out-shout the page it labels. */
+  @top-left{
+    content:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2211%22%20height%3D%2211%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20fill%3D%22%236a6158%22%20d%3D%22M14%2012l13%207-7%202zM50%2012L37%2019l7%202zM17%2019l15-4%2015%204-3%2018q-12%2013-24%200z%22%2F%3E%3C%2Fsvg%3E") "  Foxy Audit — Compliance Passport";
+    font-family:Georgia,'Times New Roman',serif; font-size:8pt; color:#6a6158;
+  }
+  @top-right{
+    content:"{{ document_id }}";
+    font-family:'DejaVu Sans Mono',Consolas,monospace; font-size:8pt; color:#6a6158;
+  }
+  @bottom-left{
+    {# CSS context, NOT markup. Jinja's autoescape does nothing useful inside a
+       <style> block, and org.name is customer-chosen, so this ONE variable is
+       pre-escaped for a CSS string by routers/passport.py:_css_string and
+       arrives as Markup. Do not swap it back to the plain org_name used in the
+       body below: a raw newline in the value ends this string, and the rest of
+       the name is then parsed as CSS. (Spelled out rather than shown, so a grep
+       for the unsafe variable in a CSS context does not match this warning.) #}
+    content:"{{ org_name_css }} · {{ date_from }} to {{ date_to }}";
+    font-family:Georgia,'Times New Roman',serif; font-size:8pt; color:#6a6158;
+  }
+  @bottom-right{
+    content:"Page " counter(page) " of " counter(pages);
+    font-family:Georgia,'Times New Roman',serif; font-size:8pt; color:#6a6158;
+  }
+}
+/* The cover carries its own identity block, so it does not repeat the running
+   header. §12.5 */
+@page :first{
+  margin:20mm 18mm 18mm;
+  @top-left{content:none} @top-right{content:none}
+  @bottom-left{content:none} @bottom-right{content:none}
+}
+
+body{
+  font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;
+  color:var(--ink); background:var(--paper);
+  font-size:10pt; line-height:1.55;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+.sheet{max-width:186mm;margin:0 auto;padding:14mm 10mm;}
+@media print{ .sheet{max-width:none;margin:0;padding:0;} }
+
+/* ── brand ─────────────────────────────────────────────────────────────── */
+.brand{display:flex;align-items:center;gap:16px;}
+.brand svg,.brand img{display:block;flex:0 0 auto;}
+.brand .wordmark{
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:15pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+}
+.brand .rule{font-size:7.5pt;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-top:1px;}
+
+/* ── cover ─────────────────────────────────────────────────────────────── */
+/* In the HTML branch there is no page break, so the cover needs a real gap or it
+   runs straight into section 01. In print the break makes the margin moot. */
+.cover{page-break-after:always;margin-bottom:16mm;}
+@media print{ .cover{margin-bottom:0;} }
+.cover-head{border-bottom:2.5pt solid var(--rule-strong);padding-bottom:12px;}
+.cover-title{
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:30pt;line-height:1.12;font-weight:700;letter-spacing:-.01em;
+  margin:26mm 0 6px;
+}
+.cover-sub{font-size:10.5pt;color:var(--ink-2);max-width:120mm;}
+.cover-meta{margin-top:16mm;display:grid;grid-template-columns:44mm 1fr;gap:7px 14px;font-size:10pt;}
+.cover-meta dt{color:var(--muted);}
+.cover-meta dd{font-weight:600;}
+.cover-foot{margin-top:14mm;padding-top:10px;border-top:1px solid var(--rule);
+  font-size:8.5pt;color:var(--muted);}
+.cover-seal{margin-top:12mm;display:flex;align-items:center;gap:14px;}
+.cover-seal .caption{font-size:8.5pt;color:var(--muted);max-width:96mm;}
+
+/* ── sections ──────────────────────────────────────────────────────────── */
+.section{margin-bottom:9mm;page-break-inside:avoid;}
+.section > h2{
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:11pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding-bottom:4px;margin-bottom:9px;border-bottom:1.5pt solid var(--rule-strong);
+}
+.section > h2 .n{color:var(--fox);margin-right:8px;}
+.note{font-size:9pt;color:var(--ink-2);margin-bottom:9px;max-width:150mm;}
+.fine{font-size:8.5pt;color:var(--muted);margin-top:8px;max-width:150mm;}
+
+/* ── key/value ─────────────────────────────────────────────────────────── */
+dl.kv{display:grid;grid-template-columns:58mm 1fr;gap:5px 12px;font-size:9.5pt;}
+dl.kv dt{color:var(--muted);}
+dl.kv dd{font-weight:600;}
+dl.kv dd.mono,.mono{font-family:'DejaVu Sans Mono',Consolas,'Courier New',monospace;
+  font-weight:400;word-break:break-all;}
+
+/* ── figures ───────────────────────────────────────────────────────────── */
+.figures{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--rule);}
+.fig{padding:9px 10px;border-right:1px solid var(--rule);}
+.fig:last-child{border-right:0;}
+.fig .v{font-family:Georgia,'Times New Roman',serif;font-size:19pt;font-weight:700;line-height:1.1;}
+.fig .l{font-size:7.5pt;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:3px;}
+
+/* ── tables ────────────────────────────────────────────────────────────── */
+table{width:100%;border-collapse:collapse;font-size:9pt;}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top;}
+th{font-size:7.5pt;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
+  background:var(--wash);border-bottom:1px solid var(--rule-strong);font-weight:700;}
+tbody tr:last-child td{border-bottom:1px solid var(--rule-strong);}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;}
+.yes{color:var(--bad);font-weight:700;}
+.no{color:var(--ok);font-weight:700;}
+.unknown{color:var(--warn);font-weight:700;}
+
+/* ── hash blocks ───────────────────────────────────────────────────────── */
+.hash{
+  font-family:'DejaVu Sans Mono',Consolas,'Courier New',monospace;
+  font-size:8.5pt;line-height:1.5;word-break:break-all;
+  background:var(--wash);border:1px solid var(--rule);border-left:2.5pt solid var(--fox);
+  padding:7px 9px;margin-top:5px;
+}
+.hash-label{font-size:8pt;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:10px;}
+
+/* ── the seal (§12.3) ──────────────────────────────────────────────────── */
+/* Straight text only — no text-on-a-path, which weasyprint renders unreliably. */
+/* SIZE IMAGES IN CSS, NOT IN ATTRIBUTES. weasyprint ignores the presentational
+   width=/height= attributes on <img> entirely — measured: a 256px source with
+   width="24" lays out at 256x256, the same source with a CSS rule lays out at
+   24x24. The cover mark carried only attributes and had therefore ALWAYS
+   rendered full-size in the PDF; nobody saw it because weasyprint's native libs
+   are absent from every dev machine here, so this template had never actually
+   been rendered. The attributes stay for any HTML preview; the CSS is what the
+   PDF obeys. */
+/* Sized to the wordmark block it stands beside, not to a round number: 15pt
+   Georgia caps over the 7.5pt rule line spans ~40px cap-to-baseline, so a 40px
+   mark reads as its equal rather than as a bullet. The width= attribute on the
+   tag is inert in weasyprint (see above) and is left only for HTML preview. */
+.brand-mark{width:40px;height:40px;}
+.seal{flex:0 0 auto;width:104px;height:104px;}
+/* The evidence the seal image no longer carries. Set in the state colour and
+   sized so the state word is the second thing on the cover after the title —
+   the reader must be able to answer "verified over what, as of when" without
+   turning the page. Georgia to match the seal's own lettering; the sequence
+   range is monospaced because it is an identifier, not prose. */
+/* The seal sits left; the facts and the caption stack beside it, so the
+   state word reads first and the disclaimer sits directly under the claim
+   it qualifies rather than in a third column away from it. */
+.seal-side{display:flex;flex-direction:column;gap:7px;}
+.seal-facts{font-family:Georgia,'Times New Roman',serif;}
+.seal-state{font-size:13pt;font-weight:bold;letter-spacing:1.4px;line-height:1.15;}
+.seal-scope{font-family:'DejaVu Sans Mono',Consolas,monospace;font-size:8.5pt;
+  letter-spacing:0.4px;margin-top:3px;}
+.seal-asof{font-size:8pt;letter-spacing:0.6px;margin-top:1px;opacity:.85;}
+
+/* ── steps ─────────────────────────────────────────────────────────────── */
+ol.steps{margin:0 0 0 16px;font-size:9.5pt;}
+ol.steps li{margin-bottom:6px;padding-left:3px;}
+code.cmd{font-family:'DejaVu Sans Mono',Consolas,'Courier New',monospace;
+  font-size:8.5pt;background:var(--wash);border:1px solid var(--rule);padding:1px 4px;}
+
+/* ── document footer ───────────────────────────────────────────────────── */
+/* Removing §Trust model left the footer alone on a page of its own, which in a
+   compliance PDF reads as a printing fault. Measured rather than guessed: 16.8mm
+   of content space remains under the last section, and the footer block wanted
+   ~28mm of it — 9mm section margin + 12mm own margin + 2.8mm padding + two 8.5pt
+   lines. Dropping the two margins fits it in 12.1mm with room to spare; the 2.5pt
+   rule is the separator, so it does not read as crowded without them.
+
+   NO page-break-before:avoid. Tried it, and it was worse: .section carries
+   page-break-inside:avoid, so binding the footer to the last section moved BOTH
+   to a fresh page and left page 3 half empty. */
+.section:last-of-type{margin-bottom:0;}
+.docfoot{margin-top:0;padding-top:8px;border-top:2.5pt solid var(--rule-strong);
+  font-size:8.5pt;color:var(--muted);}
+
+/* ── branch-specific ───────────────────────────────────────────────────── */
+/* Shown only in the HTML degrade, where there are no pages to number. Without
+   this the reader gets a document that looks like it lost its footer. */
+.screen-only{display:block;}
+@media print{ .screen-only{display:none;} }
+.print-only{display:none;}
+@media print{ .print-only{display:block;} }
+.screen-note{
+  max-width:186mm;margin:0 auto 10mm;padding:8px 11px;
+  background:var(--wash);border:1px solid var(--rule);border-left:2.5pt solid var(--fox);
+  font-size:8.5pt;color:var(--ink-2);
+}
+</style>
+</head>
+<body>
+
+{# ── The HTML branch has no pages, so it says so instead of showing an empty
+      page counter. Print hides this entirely. ── #}
+<div class="screen-note screen-only">
+  <strong>Web rendering.</strong> This is the browser version of Compliance Passport
+  <span class="mono">{{ document_id }}</span>. Use your browser's Print → Save as PDF for a
+  paginated copy; the content, figures and hashes are identical in both.
+</div>
+
+<div class="sheet">
+
+  {# ══════════════════════════ COVER · §12.5 ══════════════════════════ #}
+  <section class="cover">
+    <div class="cover-head">
+      {# §12.1 — the shipped mark: the real Foxy logo, matching the desktop
+         console's monogram. templates/seals/brand-mark.png (120 px — three
+         times the 40 px box below, 288 dpi on paper; #25 shrank the 256 px
+         source, which was oversampled even for print), read once at import by
+         routers/passport.py and inlined here as a data: URI, so it needs no
+         network fetch (the app is CSP-locked and weasyprint renders offline). #}
+      <div class="brand">
+        <img class="brand-mark" width="40" height="40" alt="Foxy Audit"
+                 src="{{ brand_mark_src }}">
+        <div>
+          <div class="wordmark">Foxy Audit</div>
+          <div class="rule">Content-blind audit evidence</div>
+        </div>
+      </div>
+    </div>
+
+    <h1 class="cover-title">Compliance<br>Passport</h1>
+    <p class="cover-sub">
+      A tamper-evident record of AI activity captured for {{ org_name }} during the period below.
+      Every figure in this document is computed from the audit ledger; none is estimated.
+    </p>
+
+    {# ── §12.2 · issued-by block ── #}
+    <dl class="cover-meta">
+      <dt>Issued to</dt>        <dd>{{ org_name }}</dd>
+      <dt>Workspace ID</dt>     <dd class="mono">{{ org_id }}</dd>
+      <dt>Period covered</dt>   <dd>{{ date_from }} &nbsp;to&nbsp; {{ date_to }}</dd>
+      <dt>Generated at</dt>     <dd>{{ generated_at }}</dd>
+      <dt>Generated by</dt>     <dd>{{ generated_by }}</dd>
+      <dt>Document reference</dt><dd class="mono">{{ document_id }}</dd>
+      {% if plan_tier %}<dt>Plan</dt><dd>{{ plan_tier }}</dd>{% endif %}
+    </dl>
+
+    {# ── §12.3 · the seal. The BRANCH IS UNCHANGED — it still asks the same
+         question of chain_verification and still decides everything. What it
+         selects changed: it used to build an SVG that carried the evidence in
+         its own rings; it now picks one of three struck images and the evidence
+         moves to the block beside it.
+
+         WHY THREE IMAGES AND NOT ONE TINTED ONE. The gold seal is photographic
+         — a rendered metal strike, ~96k colours — so it cannot be recoloured to
+         mean something else. The other two are flat line art of the SAME design,
+         already tinted to this document's own state colours (#c42020 failed,
+         #8c5a06 no-events). That asymmetry is the feature, not a compromise:
+
+             GOLD APPEARS ONLY ON A VERIFIED CHAIN.
+
+         A broken or empty chain gets the unstruck outline. Gold is earned, and a
+         reader who has seen one of each can tell them apart across a room. It is
+         also why the seal image alone is not the evidence — see below.
+
+         Originals: Foxy-seals/prepared/seal-{verified,failed,noevents}.png,
+         320px transparent PNGs supplied by the owner, committed byte for byte
+         as templates/seals/seal-{verified,failed,noevents}.png. Since #25 the
+         ONE to embed is chosen in Python (routers/passport.py `_seal_uri`, on
+         the same chain_verification word this branch reads) and arrives as
+         `seal_src`, a data: URI built at import — for the same reason the cover
+         mark is inlined: weasyprint renders offline and the app is CSP-locked,
+         so there is nothing to fetch, and no base_url is ever given. This
+         template used to carry all three as base64 and parse two it discarded
+         on every render. The 4.9 MB source set in Foxy-seals/ is deliberately
+         not committed. ── #}
+    <div class="cover-seal">
+      {% if chain_verification == "verified" %}
+        {% set seal_col = "#107435" %}{% set seal_top = "CHAIN" %}{% set seal_mid = "VERIFIED" %}
+      {% elif chain_verification == "failed" %}
+        {% set seal_col = "#c42020" %}{% set seal_top = "CHAIN" %}{% set seal_mid = "BROKEN" %}
+      {% else %}
+        {% set seal_col = "#8c5a06" %}{% set seal_top = "NO" %}{% set seal_mid = "EVENTS" %}
+      {% endif %}
+      <img class="seal" width="104" height="104"
+           alt="Chain verification seal: {{ seal_top }} {{ seal_mid }}"
+           src="{{ seal_src }}">
+      {# The image says "FOXY AUDIT · SINCE 2026" — that is a maker's mark, not a
+         finding. Everything a reader needs in order to know WHAT was checked,
+         over WHICH records, and AS OF WHEN lives here, in the state colour, and
+         is readable without opening the body of the document. Losing this block
+         would leave a passport whose seal looks more authoritative than the old
+         one while saying strictly less. #}
+      <div class="seal-side">
+        <div class="seal-facts" style="color:{{ seal_col }}">
+          <div class="seal-state">{{ seal_top }} {{ seal_mid }}</div>
+          <div class="seal-scope">SEQ {{ first_seq }}–{{ last_seq }}</div>
+          <div class="seal-asof">{{ date_to }}</div>
+        </div>
+      <p class="caption">
+        The seal reports one fact: whether the hash chain covering this period
+        recomputed intact when this document was generated. It is
+        not a certification of regulatory compliance, and Foxy Audit does not issue one.
+      </p>
+      </div>
+    </div>
+
+    <div class="cover-foot">
+      Root chain hash for the period
+      <div class="hash">{{ root_hash }}</div>
+    </div>
+  </section>
+
+  {# ══════════════════════════ AUDIT SUMMARY ══════════════════════════ #}
+  <section class="section">
+    <h2><span class="n">01</span>Audit summary</h2>
+    <div class="figures">
+      <div class="fig"><div class="v">{{ total_events }}</div><div class="l">Total events</div></div>
+      <div class="fig"><div class="v">{{ compliant_events }}</div><div class="l">Compliant</div></div>
+      <div class="fig"><div class="v">{{ breach_events }}</div><div class="l">Breaches</div></div>
+      <div class="fig"><div class="v">{{ compliance_rate }}%</div><div class="l">Compliance rate</div></div>
+    </div>
+    {# #317 · THESE LINES BELONG BESIDE THE RATE THEY MOVE. Two of them used to
+       sit in a list under §02 "Host-Side Enforcement", which is a section about
+       prompts stopped before egress — neither an unreachable evaluator nor a
+       judge asking for a person is that — and the fine print there claimed an
+       exclusion the arithmetic did not make.
+
+       ⚠ ADDING A LINE HERE MEANS EDITING THE PROSE BELOW TOO. #347 added the
+       fourth and left the formula sentence reading "the three lines above", so
+       the paragraph contradicted itself and understated the arithmetic in the
+       document handed to an auditor — this branch's own defect class, in this
+       branch. `test_the_formula_names_as_many_lines_as_the_list_has` counts both
+       and fails when they disagree. #}
+    <h3 style="margin:12px 0 4px;font-size:9.5pt;">Excluded from “Compliant”</h3>
+    {# Every line prints even at zero, deliberately: the reader is being invited
+       to add them up against the Compliant figure, and a list that hides its
+       zeroes cannot be checked. The explanatory paragraphs below are the part
+       that appears only when there is something to explain. #}
+    <dl class="kv">
+      <dt>Breaches</dt><dd>{{ breach_events }}</dd>
+      <dt>Evaluator Could Not Determine</dt><dd>{{ unknown_evaluator_events }}</dd>
+      <dt>Escalated for Human Review</dt><dd>{{ human_review_events }}</dd>
+      <dt>Not Yet Graded (Pending or Failed)</dt><dd>{{ ungraded_events }}</dd>
+    </dl>
+    <p class="fine">
+      Compliant is total events minus every event named in the four lines above, each excluded
+      <strong>once</strong> even where two lines describe it — a judge that raises a concern it
+      cannot settle is counted as a breach <em>and</em> as an evaluator that could not
+      determine, so the four lines may sum to more than the number excluded, never to less.
+      An evaluator that could not determine is an honest unknown,
+      <strong>never counted as a compliant pass</strong>; an escalation is a judge asking for
+      a person rather than making a finding, and is <strong>not counted as compliant</strong>
+      either. “Not yet graded” is a timing fact, not a fault: grading follows recording, so
+      this figure reads low during a busy period and higher once the grader catches up. Where no events were captured the
+      rate reads 100% against a total of zero — read it with the total beside it, never alone.
+    </p>
+
+    {# #228 · what produced the verdicts the figures above are built from. Read
+       out of each event's own stored verdict, not out of this deployment's
+       settings: which judge grades is a per-tenant choice, so a configured
+       provider key is not evidence that any particular event was graded by a
+       model. #}
+    <h3 style="margin:12px 0 4px;font-size:9.5pt;">What graded these events</h3>
+    <dl class="kv">
+      <dt>Graded by an AI model</dt><dd>{{ ai_graded_events }}</dd>
+      <dt>Graded by deterministic rules only</dt><dd>{{ rules_graded_events }}</dd>
+      {% if grader_unrecorded_events %}
+      <dt>Grader not recorded</dt><dd>{{ grader_unrecorded_events }}</dd>
+      {% endif %}
+    </dl>
+    <p class="fine">
+      {% if rules_graded_events and ai_graded_events == 0 %}
+      <strong>No event in this period was graded by an AI model.</strong> Every verdict behind the
+      figures above came from the deterministic metadata rules, which reason over hashes, counts
+      and policy tags and state plainly that semantic content was not evaluated. That is a
+      statement about what happened, not a fault: grading falls back to those rules whenever no
+      judge could be reached for this workspace, or when the judge's answer was unusable and the
+      metadata rules decided instead.
+      {% elif rules_graded_events %}
+      Events graded by deterministic rules were graded without any model's answer being used —
+      either no judge could be reached, or its answer was refused as unusable and the rules
+      decided; those rules reason over hashes, counts and policy tags and do not evaluate
+      semantic content. The
+      two lines are counted apart because they are different kinds of evidence, and a compliance
+      rate built on both should be read knowing the mix.
+      {% elif ai_graded_events %}
+      Every graded event in this period was graded by a model, named on the event's own verdict.
+      {% endif %}
+      {% if grader_unrecorded_events %}
+      Events recorded before this workspace began storing the grader carry no such statement, and
+      nothing here infers one for them.
+      {% endif %}
+      {# #326 · only when a row in the period was flagged. Zero flagged rows is
+         silence, not "0 events were graded ... under fail-closed". #}
+      {% if fail_closed_events %}
+      {{ fail_closed_events }} {{ 'event was' if fail_closed_events == 1 else 'events were' }} graded by rules under fail-closed because no AI judge was reachable.
+      {% if fail_closed_review_events == fail_closed_events %}{{ 'It is' if fail_closed_events == 1 else 'All of them are' }} held at human review until a person looks;{% elif fail_closed_review_events %}{{ fail_closed_review_events }} of them {{ 'is' if fail_closed_review_events == 1 else 'are' }} held at human review until a person looks, and the rest were breaches by the rules and are counted as breaches above;{% else %}{{ 'It was a breach' if fail_closed_events == 1 else 'All of them were breaches' }} by the rules and {{ 'is' if fail_closed_events == 1 else 'are' }} counted as such above;{% endif %}
+      the reason no model ran is on each event's own stored verdict, not repeated here.
+      {% endif %}
+    </p>
+  </section>
+
+  {# ══════════════════════════ ENFORCEMENT ══════════════════════════ #}
+  <section class="section">
+    <h2><span class="n">02</span>Host-Side Enforcement</h2>
+    <p class="note">
+      Prompts prevented from leaving the host by policy — recorded as tamper-evident evidence,
+      not observations after the fact. Blocked and redacted events are counted separately from
+      model breaches: nothing unsafe was allowed to egress, so they are prevented egress, never
+      a breach.
+    </p>
+    <dl class="kv">
+      <dt>Prompts Allowed to Proceed</dt><dd>{{ allowed_events }}</dd>
+      <dt>Prompts Blocked (prevented egress)</dt><dd>{{ blocked_events }}</dd>
+      <dt>Prompts Redacted</dt><dd>{{ redacted_events }}</dd>
+      <dt>Responses Withheld from the Application</dt><dd>{{ response_blocked_events }}</dd>
+      <dt>Enforced in Total</dt><dd>{{ enforced_events }}</dd>
+    </dl>
+    {# The evaluator-unknown and escalation lines moved to §01, beside the
+       compliance rate they are subtracted from. They were never host-side
+       enforcement: nothing was prevented from leaving the host in either case. #}
+    {% if policies_enforced %}
+    <table style="margin-top:9px;">
+      <thead><tr><th>Policy rule enforced</th><th class="num">Times fired</th></tr></thead>
+      <tbody>
+        {% for p in policies_enforced %}
+        <tr><td class="mono">{{ p.rule }}</td><td class="num">{{ p.count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="note">
+      <span class="mono">injection.*</span> rules are known prompt-injection patterns;
+      <span class="mono">injection.classifier</span> is a local statistical classifier that
+      runs in the customer's SDK — measured, not guaranteed. Neither is a hosted AI
+      judgement, and nothing either computes leaves the customer's process.
+    </p>
+    {% else %}
+    <p class="fine">No host-side enforcement events were recorded in this report period.</p>
+    {% endif %}
+  </section>
+
+  {# ══════════════════════════ COVERAGE ══════════════════════════ #}
+  <section class="section">
+    <h2><span class="n">03</span>SDK Capture Coverage</h2>
+    <p class="note">
+      {{ coverage.message }} This is evidence about the SDK reporting boundary, not a claim that
+      every model call was observed.
+    </p>
+    <dl class="kv">
+      <dt>Coverage status</dt>
+      <dd>{% if coverage.status == "verified" %}<span class="no">{{ coverage.status|upper }}</span>
+          {% elif coverage.status == "partial" %}<span class="yes">{{ coverage.status|upper }}</span>
+          {% else %}<span class="unknown">{{ coverage.status|upper }}</span>{% endif %}</dd>
+      <dt>Evidence Scope</dt>       <dd>{{ coverage.scope }}</dd>
+      <dt>Observed Events</dt>      <dd>{{ coverage.total_events }}</dd>
+      <dt>With Client Identity</dt> <dd>{{ coverage.identified_events }}</dd>
+      <dt>Without Client Identity</dt><dd>{{ coverage.events_without_client_identity }}</dd>
+      <dt>SDK Clients Reporting</dt><dd>{{ coverage.instrumented_clients }}</dd>
+      <dt>Missing Client Sequence Events</dt><dd>{{ coverage.missing_events }}</dd>
+      <dt>Duplicate Client Sequences</dt><dd>{{ coverage.duplicate_client_sequences }}</dd>
+      <dt>Report Chain Check</dt>  <dd>{{ coverage.chain_verification|upper }}</dd>
+    </dl>
+    <p class="fine"><strong>Evidence boundary:</strong> {{ coverage.limitations[0] }}</p>
+  </section>
+
+  {# ══════════════════════════ POLICY BREAKDOWN ══════════════════════════ #}
+  <section class="section">
+    <h2><span class="n">04</span>Policy breakdown</h2>
+    {% if policies %}
+    <table>
+      <thead><tr><th>Policy tag</th><th class="num">Events</th><th class="num">Breaches</th>
+                 <th class="num">Avg. tokens</th></tr></thead>
+      <tbody>
+        {% for p in policies %}
+        <tr>
+          <td class="mono">{{ p.tag }}</td>
+          <td class="num">{{ p.count }}</td>
+          <td class="num">{% if p.breaches > 0 %}<span class="yes">{{ p.breaches }}</span>
+                          {% else %}<span class="no">0</span>{% endif %}</td>
+          <td class="num">{{ p.avg_tokens }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="fine">No events were captured in this report period, so there is nothing to break down.</p>
+    {% endif %}
+  </section>
+
+  {# ══════════════════════════ POLICY PROVENANCE ══════════════════════════ #}
+  <section class="section">
+    <h2><span class="n">05</span>Policy Configuration Evidence</h2>
+    {% if policy_snapshots %}
+    <table>
+      <thead><tr><th>Policy snapshot hash</th><th class="num">Events</th><th>Applied settings</th></tr></thead>
+      <tbody>
+        {% for item in policy_snapshots %}
+        <tr>
+          <td class="mono">{{ item.hash }}</td>
+          <td class="num">{{ item.events }}</td>
+          <td>PII {{ "on" if item.snapshot.pii_detection else "off" }};
+              injection {{ "on" if item.snapshot.prompt_injection else "off" }};
+              regulated mode {{ "on" if item.snapshot.regulated_data_mode else "off" }};
+              max tokens {{ item.snapshot.max_token_threshold }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="fine">
+      Each digest is canonical JSON of the safe policy fields captured with its
+      events, bound into the V3 chain payload.
+    </p>
+    {% else %}
+    <p class="fine">
+      No policy snapshots were recorded in this report period. Historical records remain
+      verifiable, but policy provenance was introduced with V3 evidence records.
+    </p>
+    {% endif %}
+  </section>
+
+  {# ══════════════ VERIFICATION RECORD · §12.3 ══════════════ #}
+  <section class="section">
+    <h2><span class="n">06</span>Verification record</h2>
+    <dl class="kv">
+      <dt>Chain length</dt>  <dd>{{ total_events }} blocks</dd>
+      <dt>First sequence</dt><dd class="mono">{{ first_seq }}</dd>
+      <dt>Last sequence</dt> <dd class="mono">{{ last_seq }}</dd>
+      <dt>Chain status</dt>
+      <dd>{% if chain_verification == "verified" %}<span class="no">INTACT — report-period hashes verified</span>
+          {% elif chain_verification == "failed" %}<span class="yes">BROKEN at seq {{ broken_seq }}</span>
+          {% else %}<span class="unknown">NOT ASSESSED — no report-period events</span>{% endif %}</dd>
+      <dt>Checked at</dt>    <dd>{{ generated_at }}</dd>
+    </dl>
+    <p class="fine">{{ chain_detail }}</p>
+
+    <div class="hash-label">Root chain hash (latest in period)</div>
+    <div class="hash">{{ root_hash }}</div>
+    <div class="hash-label">Genesis hash</div>
+    <div class="hash">{{ genesis_hash }}</div>
+
+    <p class="fine">
+      These two values are the document's verification signature. Any change to any record in
+      the period produces a different root hash, so a copy of this page is enough to detect a
+      later rewrite — provided the root hash is retained somewhere outside this system.
+    </p>
+  </section>
+
+  {# ══════════════ PUBLIC ANCHOR ══════════════ #}
+  {% if anchor %}
+  <section class="section">
+    <h2><span class="n">07</span>Public chain anchor</h2>
+    <dl class="kv">
+      <dt>Public chain</dt>     <dd>{{ anchor.chain }}</dd>
+      <dt>Status</dt>
+      <dd>{% if anchor.status == "confirmed" %}<span class="no">CONFIRMED on-chain</span>
+          {% else %}<span class="unknown">{{ anchor.status|upper }}</span>{% endif %}</dd>
+      <dt>Anchored head sequence</dt><dd class="mono">{{ anchor.last_seq }}</dd>
+      {% if anchor.tx_hash %}<dt>Transaction</dt><dd class="mono">{{ anchor.tx_hash }}</dd>{% endif %}
+      {% if anchor.block_number is not none %}<dt>Block</dt><dd class="mono">{{ anchor.block_number }}</dd>{% endif %}
+      <dt>Anchored at</dt>      <dd>{{ anchor.anchored_at or "—" }}</dd>
+      {% if anchor.latest_attempt %}
+      {# #397 · a newer receipt that confirmed nothing is named, not shown as the anchor. #}
+      <dt>Latest attempt</dt>   <dd>{{ anchor.latest_attempt.status|upper }}{% if anchor.latest_attempt.anchored_at %}, {{ anchor.latest_attempt.anchored_at }}{% endif %} — confirmed nothing; the anchor above is the most recent confirmed one</dd>
+      {% endif %}
+    </dl>
+    <div class="hash-label">Anchored root hash</div>
+    <div class="hash">{{ anchor.root_hash }}</div>
+    <p class="fine">
+      {# #28 · three states, and the closing section says the same one. #}
+      {% if explorer_url %}
+      This root was published to a public chain, so its existence at that block is checkable by
+      a third party without our cooperation — tampering with any record up to sequence
+      {{ anchor.last_seq }} is detectable by someone other than the system operator.
+      {% elif anchor.status == "confirmed" %}
+      This root was recorded as anchored by the configured anchoring provider, but there is no
+      public block-explorer record this document can cite for it, so a third party cannot check
+      it without our cooperation. The recomputation in the final section remains the check that
+      needs nothing from us.
+      {% endif %}
+      {% if anchor.status == "confirmed" and not anchor.covers_period %}
+      {# #397 · the date, stated; the coverage, stated; no currency implied. #}
+      This is the most recent confirmed anchor, dated {{ anchor.anchored_at or "an unrecorded time" }},
+      and it covers records only up to sequence {{ anchor.last_seq }}. The {{ anchor.uncovered }}
+      record{% if anchor.uncovered != 1 %}s{% endif %} of this period after it (through sequence
+      {{ anchor.period_last_seq }}) {% if anchor.uncovered == 1 %}is{% else %}are{% endif %} not
+      covered by any confirmed anchor; for {% if anchor.uncovered == 1 %}it{% else %}them{% endif %}
+      the recomputation in the final section is the only check.
+      {% endif %}
+      {% if anchor.status == "failed" %}
+      This anchoring attempt failed and confirms nothing. Nothing here is checkable on a public
+      chain; the recomputation in the final section remains the check that needs nothing from us.
+      {% elif anchor.status != "confirmed" %}
+      {# deploy-b3 review · was a bare else, so every CONFIRMED anchor printed this too. #}
+      This anchor is pending confirmation. Until it is confirmed, nothing here is checkable on a
+      public chain; the recomputation in the final section remains the check that needs nothing
+      from us.
+      {% endif %}
+    </p>
+  </section>
+  {% endif %}
+
+  {# ══════════════ PLATFORM PROOF · L55 (f5-live-proof.md, section 6.3, 6) ══════════════
+     Live proof's results recorded in this period, per check: runs, passed, failed, neither, and the newest result with
+     its evidence hash (the account export carries each result whole, so an auditor matches the hash there). After
+     the anchor section, so §06 and §07 keep their numbers. #}
+  <section class="section">
+    <h2><span class="n">{% if anchor %}08{% else %}07{% endif %}</span>Platform proof for the period</h2>
+    {% if platform_proof.any %}
+    <p class="note">
+      Live proof checks this workspace and the Foxy Audit platform every hour and records each result with the
+      SHA-256 hash of the evidence it judged by. Each row counts the results recorded in this period; the last column
+      is the newest of them. Rows marked Foxy platform are checks of the service itself, the same for every workspace.
+    </p>
+    <table>
+      <thead><tr><th>Check</th><th class="num">Runs</th><th class="num">Passed</th><th class="num">Failed</th>
+                 <th class="num">Not run or not set up</th><th>Newest result in the period</th></tr></thead>
+      <tbody>
+        {% for p in platform_proof.rows %}
+        <tr>
+          <td>{{ p.plain }}{% if p.platform %} (Foxy platform){% endif %}{% if p.check in daily_checks %} (once a day){% endif %}</td>
+          <td class="num">{{ p.runs }}</td>
+          <td class="num">{{ p.passed }}</td>
+          <td class="num">{% if p.failed > 0 %}<span class="yes">{{ p.failed }}</span>{% else %}0{% endif %}</td>
+          <td class="num">{{ p.other }}</td>
+          <td>{{ p.newest_word }}{% if p.newest_at %}<br><span class="fine">{{ p.newest_at }}</span>
+              <br><span class="mono fine" style="word-break:break-all;">{{ p.newest_hash }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="fine">Live proof did not run in this period: no result of it is recorded between these dates. It checks
+      each workspace every hour from the release that brought it, and keeps each result for 400 days.</p>
+    {% endif %}
+  </section>
+
+  {# ══════════════ CROSSWALK CLAUSES · C3 ══════════════ #}
+  <section class="section">
+    <h2><span class="n">{% if anchor %}09{% else %}08{% endif %}</span>What this evidences</h2>
+    {% if not crosswalk_evidence %}
+    {# #348.1 · the section stays so the document's shape does not change, and says
+       the one true thing instead of listing obligations against nothing. #}
+    <p class="note">
+      <strong>Nothing.</strong> This report period produced no evidence, so this document
+      evidences no clause and none is listed. Foxy Audit's regime crosswalk records which
+      obligations a populated period would speak to; an empty one speaks to none of them,
+      and printing them here against a total of zero would assert coverage that does not
+      exist.
+    </p>
+    {% else %}
+    <p class="note">
+      The obligations this document's evidence bears on, from Foxy Audit's published regime
+      crosswalk. Every clause below is recorded there as <strong>partially</strong> addressed
+      and this document upgrades none of them: a Passport is evidence that a control produced
+      a record, not that the record was reviewed or that anything was certified. No clause is
+      marked met, here or in the crosswalk.
+    </p>
+    <table>
+      <thead><tr><th>Clause</th><th>Requirement</th>
+                 <th>Evidenced by</th></tr></thead>
+      <tbody>
+        {% for c in crosswalk_evidence %}
+        <tr>
+          <td>{{ c.regime }}<br><span class="mono">{{ c.clause }}</span></td>
+          <td>{{ c.requirement }}</td>
+          <td>{{ c.evidenced_by }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="fine">
+      Requirement text is quoted from the crosswalk row that carries its source, shortened,
+      never widened into a broader claim. Regimes named elsewhere on Foxy Audit's pages are
+      <strong>not</strong> covered by their absence here — those rows exist, and this document
+      is simply not their evidence.
+      {% if crosswalk_omitted %}
+      Omitted for want of evidence in this period: {{ crosswalk_omitted }}. A period in which
+      §05 recorded no policy configuration, for instance, does not evidence data protection by
+      design.
+      {% endif %}
+    </p>
+    {% endif %}
+  </section>
+
+  {# ══════════════ INDEPENDENT VERIFICATION · §12.4 ══════════════ #}
+  <section class="section">
+    <h2><span class="n">{% if anchor %}10{% else %}09{% endif %}</span>How to verify this independently</h2>
+    <p class="note">
+      Verification does not require trusting Foxy Audit, and does not require our servers to be
+      reachable. Only routes that actually work for a third party are listed below.
+    </p>
+    <ol class="steps">
+      <li>
+        Ask {{ org_name }} for a <strong>verification bundle</strong> covering
+        <strong>{{ date_from }}</strong> to <strong>{{ date_to }}</strong> — the
+        archive <span class="mono">foxy-audit-export.zip</span>, produced by
+        their dashboard's Export page. It contains the ledger and the verifier
+        together, so nothing further has to be obtained from anyone.
+      </li>
+      {# The step, and now its source. This used to say only "run the standalone
+         verifier" with a comment admitting there was no honest way for the reader
+         to obtain one — no route served it, the SDK wheel does not carry it, and
+         no public repository URL exists. `format=bundle` (app/export_bundle.py)
+         is that source, so the sentence can finally name it. The STEP itself is
+         load-bearing regardless: it is the only thing in this document that turns
+         an export into a recomputed root hash — step 3's "it" and the no-anchor
+         paragraph's "step 2" both point here, and §Trust model (which carried the
+         chain formula) is gone. #}
+      <li>
+        Unzip it and run the standalone verifier it ships with, which has no
+        dependencies and makes no network calls:
+        <br><span class="mono">python foxy_verify.py foxy-audit-logs.json</span>
+      </li>
+      <li>
+        Compare the root hash it prints with the value recorded in section
+        {% if anchor %}06{% else %}06{% endif %} of this document. They must match exactly.
+      </li>
+      {% if explorer_url %}
+      <li>
+        Confirm the anchored root against the public blockchain record:
+        <br><span class="mono">{{ explorer_url }}</span>
+      </li>
+      {% endif %}
+      {% if verify_url %}
+      <li>
+        Check this workspace's live status page (aggregate status only — no records or hashes):
+        <br><span class="mono">{{ verify_url }}</span>
+      </li>
+      {% endif %}
+    </ol>
+    {# #28 · gated on the anchor's state, not on whether an explorer link exists:
+       a confirmed anchor with no public explorer (the stub provider) used to be
+       reported CONFIRMED in section 07 and "no confirmed anchor" here. #}
+    {# #397 · a confirmed anchor that stops short of this period's last record is
+       named with its date and its reach, never as covering the period. #}
+    {% if anchor and anchor.status == "confirmed" and not anchor.covers_period %}
+    <p class="fine">
+      The most recent confirmed anchor (section 07, dated {{ anchor.anchored_at or "an unrecorded time" }})
+      covers records only up to sequence {{ anchor.last_seq }}; no confirmed public-chain anchor
+      covers the rest of this period, so for those records the strongest available check is
+      the recomputation in step 2. That detects any edit to the records; it cannot by itself
+      prove when they were written.
+    </p>
+    {% elif explorer_url %}
+    {% elif anchor and anchor.status == "confirmed" %}
+    <p class="fine">
+      A confirmed anchor covers this period (section 07), but there is no public block-explorer
+      record this document can cite for it, so it is not publicly checkable from here; the
+      strongest check that needs nothing from us is the recomputation in step 2. That detects
+      any edit to the records; it cannot by itself prove when they were written.
+    </p>
+    {% else %}
+    <p class="fine">
+      No confirmed public-chain anchor covers this period, so the strongest available check is
+      the recomputation in step 2. That detects any edit to the records; it cannot by itself
+      prove when they were written.
+    </p>
+    {% endif %}
+  </section>
+
+  {# §Trust model was the LAST numbered section and was removed on the owner's
+     instruction. Nothing renumbers: 01–06 are unconditional, 07 exists only when
+     `anchor` is set, and "How to verify" is the 08/07 that now closes the
+     sequence — contiguous in both branches. #}
+
+  <div class="docfoot">
+    <div style="display:flex;justify-content:space-between;gap:16px;">
+      <div>
+        Compliance Passport <span class="mono">{{ document_id }}</span> ·
+        {{ org_name }} · {{ date_from }} to {{ date_to }}<br>
+        Generated {{ generated_at }} by {{ generated_by }}.
+      </div>
+      <div class="print-only" style="text-align:right;white-space:nowrap;">
+        Foxy&nbsp;Audit
+      </div>
+    </div>
+    <p class="screen-only" style="margin-top:6px;">
+      End of document. Printed copies carry a page number on every page.
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

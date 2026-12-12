@@ -1,0 +1,29 @@
+# CY321 SSD course repo (plan ssd-1, amendment A3). NOT excluded-path tests: these guard tests pin production's
+# own .github/workflows/ci.yml, which this repository changes on purpose (plan section 3 and amendment A4). They
+# fail on the changed file, not on a missing one, so they are kept apart from ci/excluded-path-tests.txt.
+# Read by ci/pytest-args.sh. docs/ssd/test-results.md lists them.
+
+# == Cause: ci.yml no longer has the jobs and steps for the folders this repo leaves out (sale-page-guards, desktop-compile, dast-scan, and the dashboard/checkout/admin/e2e/dataset steps)
+#    6 entries
+# (two parameters: [sale-page-guards] fails because that job is removed, [sdk-and-chain] because the header notes are removed)
+backend/tests/test_ci_triggers.py::test_each_guard_job_has_the_cap_the_header_states
+backend/tests/test_ci_triggers.py::test_every_guard_suite_runs_in_exactly_one_guard_job
+backend/tests/test_ci_triggers.py::test_every_job_has_a_timeout_above_its_run_and_under_an_hour
+# (two parameters: [sale-page-guards] fails because that job is removed, [sdk-and-chain] because it now runs on push)
+backend/tests/test_ci_triggers.py::test_the_guard_jobs_run_off_push_with_no_path_gate
+backend/tests/test_ci_triggers.py::test_the_sale_page_job_installs_what_the_sale_page_suite_imports
+backend/tests/test_ci_triggers.py::test_the_two_test_jobs_install_the_security_add_on_and_the_clean_install_stays_plain
+
+# == Cause: ci.yml no longer carries production's header notes on its CI-minutes plan
+#    2 entries
+backend/tests/test_ci_triggers.py::test_the_header_marks_its_superseded_lines
+backend/tests/test_ci_triggers.py::test_the_header_states_the_measured_facts
+
+# == Cause: ci.yml runs on every push to main, pull requests and on demand, with no path filter and no schedule; backend-integration runs on demand only (amendment A4)
+#    6 entries
+backend/tests/test_ci_triggers.py::test_a_push_runs_exactly_the_four_push_jobs
+backend/tests/test_ci_triggers.py::test_push_ignores_docs_and_markdown_and_keeps_the_original_two
+backend/tests/test_ci_triggers.py::test_the_expensive_jobs_are_off_push_and_on_everything_else
+backend/tests/test_ci_triggers.py::test_the_gate_is_off_push_because_nothing_reads_it_there
+backend/tests/test_ci_triggers.py::test_the_gated_jobs_wait_on_the_path_gate
+backend/tests/test_ci_triggers.py::test_the_monthly_run_and_the_dispatch_exist

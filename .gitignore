@@ -1,6 +1,82 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# Node / Next.js
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Secrets / local config
 .env
+.env.local
+backend/.env
+# Per-stack env files — deploy/.env.alibaba holds the Alibaba Cloud Model Studio
+# key and is created inside the repo checkout on the VM. `.env` above matches
+# only that exact name, at any depth, so a SUFFIXED file such as .env.alibaba
+# was not covered by it. `.env.example` is the one tracked file; re-include it.
 .env.*
 !.env.example
-__pycache__/
-*.pyc
-.venv/
+*.local
+
+# DB backups (created by deploy/backup.sh on the VM)
+deploy/backups/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+logo/build/
+
+# Licensed icons8 3D Fluency source assets for the admin console hero cards.
+# They ship inlined as base64 data URIs inside foxy-adminpage/index.html — the
+# same way the dashboard carries its four — so the sources stay out of git.
+foxy-adminpage/icons/
+
+# The checkout page's deployment config. It lives OUT of git on the VM, at
+# /home/devops/foxy-checkout-config/config.js, because the deploy runs
+# `git reset --hard` and would destroy a tracked copy on every push. Ignored
+# here so a file dropped into the served directory for local testing cannot be
+# committed by a `git add -A`. The value inside is Paddle's PUBLIC client-side
+# token, so a commit would not be an incident — but gitleaks would not flag it
+# either, and a deployment config in the repo is wrong whatever it holds.
+foxy-checkout/config.js
+
+# Full-stack E2E run state: the isolated venv, the SDK spool (which holds the
+# live API key), sentinel prompts, screenshots, and the generated --live-judge
+# compose override. Everything here is per-run and some of it is secret.
+e2e/.artifacts/
+
+# demo/mock_llm.py --live keeps its own spool so it can never flush into the
+# offline `--scenario all` gate, whose claim is that nothing leaves the machine.
+demo/.demo-spool.sqlite3*
+# the SDK writes its commitment key beside the spool (sidecar.default_key_path), so a live demo run leaves this
+demo/commitment.key
+
+# SDK runtime cache, written next to the spool (sdk/src/foxy_audit/org_policy.py)
+demo/org_policy.json
+org_policy.json
+
+# Plans, prompts and review shots live in Foxy-Audit/foxy-extras (owner, 2026-10-06);
+# backend/tests/test_no_plans_in_repo.py holds both lines.
+/docs/plans/
+/docs/done/
+
+# ── CY321 SSD repo additions ──────────────────────────────────────────────────
+# Merged from this repo's starter .gitignore (.env, .env.*, !.env.example,
+# __pycache__/, *.pyc, .venv/ are all covered above) plus the local files the
+# course demo writes. Real keys live only in the root .env, never in git.
+# `foxy inspect` and `foxy attack` write their reports into the working folder.
+.foxy-inspect/
+.foxy-attack/
+# Exports and verifier output from the demo dry run.
+demo-out/

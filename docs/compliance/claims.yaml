@@ -1,0 +1,2939 @@
+# Foxy Audit — the compliance claims register
+#
+# Phase C2 of foxy-extras/done/compliance-program.md. READ docs/compliance/README.md
+# for what a crosswalk row id means before trusting a `backing` here.
+#
+# WHAT THIS FILE IS FOR, AND WHY IT IS NOT A LIST OF STRINGS TO GREP
+#
+# tests/sale_page/test_site_wide_claims.py already proves the three sub-processor
+# lists AGREE with each other. On 2026-09-01 they agreed, and all three were
+# wrong: every one of them stated the hosting country as the United States while
+# production ran in GCP me-central1, Doha, Qatar. A consistency guard over false
+# content reads green, because it cannot be wrong about its own subject.
+#
+# So this file records what is TRUE, not what is consistent:
+#
+#   assertions:  single-valued facts every surface must agree WITH. The guard
+#                compares the pages to the value here, not to each other.
+#   claims:      every regime word on every customer-facing surface, one entry
+#                per (file, line, regime), each with a verdict and a crosswalk
+#                row that backs it.
+#   retired:     claims C2 removed, each pinning a pattern that must never come
+#                back. The SOC 2 sentence is here because the vault records it
+#                being softened once before — this is a recurrence, so it is
+#                pinned rather than merely edited.
+#
+# The guard is tests/sale_page/test_compliance_claims.py. It fails the build.
+
+meta:
+  phase: "C2 + C2-HARDEN"
+  c2_harden: >-
+    C2-HARDEN (2026-09-02) added the two claim classes [[#295]] measured MISSING
+    — `baa_contractual` and `security_specifics` — and gave every class the
+    option of `must_match_examples`, sentences the pattern MUST still select. The
+    two sentences #295 got through are fixtures there now rather than memories,
+    so neither class can be loosened back to the state that missed them.
+    ⚠ `verified_against` NOT re-stamped: foxy-sale-page/ and foxy-dashboard/ are
+    byte-identical between 4466996 and 81510ac (measured, `git diff --stat`), so
+    every line number in this file is as true at one as at the other.
+  written: "2026-09-01"
+  verified_against: "4466996"       # re-stamped by C1-SYNC, 2026-09-02
+  branch: "feat/compliance-c2"
+  written_by: "executor chat, per foxy-extras/done/compliance-program.md §4 C2"
+  c1_sync: >-
+    ⚠ C1-SYNC re-stamped `verified_against` on 2026-09-02 and changed nothing
+    else in this file. It could re-stamp with confidence because unlike the
+    crosswalk's `surface_claims`, EVERY `line` here is asserted by a test:
+    tests/sale_page/test_compliance_claims.py
+    ::test_the_recorded_line_numbers_are_current locates each claim by its
+    `anchor` and fails the build if the recorded line is not where the anchor
+    is. The suite was green at 4466996, so the numbers below are current by
+    proof rather than by assertion.
+
+    That test is also the reason crosswalk.yaml's `meta.line_number_semantics`
+    decided the way it did: line numbers in these files track THIS repository,
+    at the SHA in `verified_against`, because that is the only claim a script
+    can check. See that block for the full reasoning and for how the four
+    `delete` verdicts stay correct about a live site this repo no longer
+    matches.
+  legal_review: "NONE — no wording in this file or on the pages it governs has been reviewed by a lawyer"
+  surfaces: ["foxy-sale-page/", "foxy-dashboard/"]
+  not_a_surface: >-
+    foxy-adminpage/ is a staff operations console, not a customer-facing
+    surface, and is deliberately out of scope. If it ever becomes
+    customer-visible it has to be added to meta.surfaces and re-scanned.
+  freeze: >-
+    ⚠ Nothing on this branch reaches the real repo before 2026-09-18. That is
+    the owner's decision, recorded in foxy-extras/done/compliance-program.md §9.3 and
+    in the vault. The corrections below are FINISHED and waiting, so that date
+    is a merge and not a project. Do not re-open it.
+
+# ---------------------------------------------------------------------------
+# ASSERTIONS
+#
+# Single-valued facts. The guard checks the PAGES against these values. There
+# is exactly one right answer per key and it is written here, so a page that
+# agrees with the other pages and disagrees with reality still fails.
+# ---------------------------------------------------------------------------
+assertions:
+
+  hosting_country:
+    value: "Qatar"
+    detail: "Google Cloud region me-central1, Doha, Qatar"
+    established: "owner, from the GCP console, 2026-09-01; recorded in the vault at 'Compliance — operating facts'"
+    must_appear_on:
+      - "foxy-sale-page/privacy.html"      # §8 sub-processor list, §13 transfers
+      - "foxy-sale-page/trust.html"        # §6 sub-processor table
+    #: Countries that MAY appear beside a provider on those pages, because a
+    #: real sub-processor is there. Any other country next to a hosting word is
+    #: the old defect coming back.
+    #: ⚠ "Singapore" JOINED 2026-09-09 and is the only entry here that is a
+    #: JUDGE destination rather than a billing or email one — Alibaba Cloud's
+    #: Model Studio, for the Qwen judge, whose region is established in the
+    #: source comment beside privacy.html §8's bullet and in
+    #: `judge_provider_roster` below. It is a place metadata GOES, never a place
+    #: anything is hosted; nothing in Qatar moved.
+    other_provider_countries:
+      ["United States", "European Union", "France", "Global (UK-headquartered)",
+       "Singapore"]
+    #: ⚠ EXEMPTIONS ARE EXACT SENTENCES, NOT A WILDCARD.
+    #: A sentence that says where data is NOT hosted is not a statement of the
+    #: hosting country, and the guard cannot tell the two apart from the words
+    #: alone. So each one is pinned here in full: change a comma in it and the
+    #: exemption stops applying and the guard fires again. That is the property
+    #: an "ignore sentences containing not" rule would not have — under that
+    #: rule, "our servers are not in the United States, they are in Ireland"
+    #: would sail through.
+    sentence_exemptions:
+      - sentence: "We do not process personal data in Pakistan: our founders operate the business from there ( Section 1 ), but no customer data is currently hosted or processed on Pakistani servers."
+        why: >-
+          §13. A NEGATIVE hosting statement — it says no customer data is
+          hosted in Pakistan, which is true and is there because the founders
+          operate the business from there (#328: there is no incorporated
+          company, and the page no longer says there is). It names a place beside a hosting word
+          without asserting that place as the hosting country.
+    #: The exact defect that was live until this branch. Never again, on any page.
+    must_not_match:
+      - 'hosting provider \(Google Cloud, Ubuntu VM\)</strong>\W*United States'
+      - '<td>Google Cloud \(Ubuntu VM\)</td><td>Hosting</td><td>United States</td>'
+      - 'data is processed in the <strong>United States</strong> \(our hosting provider'
+
+  soc2_status:
+    value: "no auditor engaged"
+    detail: >-
+      Foxy holds no SOC 2 report of any type and no auditor is engaged. SOC 2
+      Type I is intended with no date attached. trust.html is the canonical
+      wording and the other pages defer to it.
+    established: "foxy-sale-page/trust.html §7, unchanged since before this phase; confirmed against the repo and the vault 2026-09-01"
+    canonical_page: "foxy-sale-page/trust.html"
+
+    #: ⚠ #292 — WHY THIS CLASS EXISTS AT ALL.
+    #: C2 guarded SOC 2 by banning phrases that had already been wrong. MAIN
+    #: broke it with one line the guard had never seen:
+    #:   "Our SOC 2 Type I report is expected shortly and fieldwork is already
+    #:    underway."
+    #: — as false as the sentence that was removed, and all nine tests stayed
+    #: green. A blacklist pins the sentence that WAS wrong; the expected failure
+    #: mode here is a human REWRITING it, and a human rewriting it will not
+    #: reuse a banned phrase.
+    #: `sentence_pattern` + `approved_sentences` invert that: every sentence on
+    #: the subject must be one written down here. Novel text fails by default.
+    sentence_pattern: '\bSOC ?2\b'
+    #: ⚠ CASE-SENSITIVE. Under re.I this also matches the `soc2` POLICY TAG in
+    #: the code samples on how-it-works.html, sdk.html and install.html. Those
+    #: are a different claim — recorded `qualified` under `claims` — and pulling
+    #: them in here would force code samples into a prose approval list.
+    case_sensitive: true
+
+    #: Phrases that must appear on `canonical_page` AND on every page in
+    #: `must_carry_canonical`. This is what makes trust.html the single source:
+    #: change it there and the failure names trust.html first.
+    canonical_phrases:
+      - "We do not currently hold SOC 2, ISO 27001, or a comparable third-party attestation."
+      - "no auditor is engaged yet"
+    must_carry_canonical:
+      - "foxy-sale-page/faq.html"
+      - "foxy-sale-page/pricing.html"
+
+    #: Every sentence naming SOC 2 on any customer-facing surface. Extracted
+    #: from the pages, not typed. Adding one is the moment somebody has to
+    #: decide whether it is true.
+    approved_sentences:
+      - "Is this SOC 2 certified?"
+      - "We do not currently hold SOC 2, ISO 27001, or a comparable third-party attestation."
+      - "SOC 2 Type I is intended, but no auditor is engaged yet, so we are not putting a date on it."
+      - "Its verdict is a review signal (not a HIPAA or SOC 2 certification), and unavailable judge results remain visibly unknown."
+      - "We do not currently hold a SOC 2, ISO 27001, or comparable third-party attestation."
+      - "Certifications status today We do not currently hold SOC 2, ISO 27001, or a comparable third-party attestation."
+      - "SOC 2 Type I, intended, but no auditor is engaged yet, so we are not putting a date on it."
+      #: L67 (2026-11-19, Amendment 1, A5): the dashboard's copy of the Company profile's lists, read as
+      #: prose because the scan flattens script source (as L55's PROOF_PLAIN was). It names SOC 2 twice: the
+      #: "software" preset and the rules list, where a company ticks the laws that apply to IT. It says
+      #: nothing about Foxy's own SOC 2 standing, which trust.html states. The copy is laid out (presets, then
+      #: rules) so both fall in this one sentence; test_l67_profile_lists holds that order. For MAIN's word.
+      - '*/ var PROFILE_LISTS={ "presets":{ "healthcare":{"rules":["HIPAA"],"data_kinds":["health_records","names","dates_of_birth","contact_details"]}, "health_plans":{"rules":["HIPAA"],"data_kinds":["health_records","names","dates_of_birth","contact_details"]}, "payments":{"rules":["PCI_DSS"],"data_kinds":["card_numbers"]}, "banking_lending":{"rules":["PCI_DSS"],"data_kinds":["card_numbers","bank_details"]}, "retail":{"rules":["PCI_DSS"],"data_kinds":["card_numbers"]}, "software":{"rules":["SOC2"]} }, "rules":[ ["HIPAA","HIPAA"], ["SOC2","SOC 2"], ["GDPR","GDPR"], ["EU_AI_ACT","EU AI Act"], ["NIST_AI_RMF","NIST AI RMF"], ["PDPL_KSA","Saudi Personal Data Protection Law"], ["PDPL_UAE","UAE Personal Data Protection Law"], ["QATAR_13_2016","Qatar Law No.'
+
+  backup_locations:
+    value: "two locations, and only one is Qatar"
+    detail: >-
+      Nightly pg_dump and avatar archives -> deploy/backups ON THE PRODUCTION VM,
+      in Qatar, RETENTION_DAYS default 14. GCP disk snapshots of the `devops`
+      disk -> daily, 14 kept, storageLocations ['eu'] — the EU MULTI-REGION.
+      guestFlush is false, so the snapshots are crash-consistent, not
+      application-consistent.
+    established: >-
+      Measured against GCP by MAIN 2026-09-01 and systematic, not a one-off:
+      5 of 5 sampled `devops` / me-central1-a snapshots return ['eu']. The
+      schedule `default-schedule-1` pins no storageLocations, so GCP applied its
+      default and chose the nearest multi-region. ⚠ The console showing
+      me-central1 and gcloud showing eu is NOT a contradiction — a snapshot is a
+      separate storage object and its location is independent of the disk's zone.
+      Vault issue #291.
+    must_appear_on:
+      - "foxy-sale-page/privacy.html"
+    must_mention: ["Qatar", "European Union"]
+    sentence_pattern: '\bbackups?\b|\bsnapshots?\b|\bdumps?\b'
+    #: ⚠ `dumps?` is in the pattern so the sentence that puts the DUMPS in Qatar
+    #: joins the class. Without it, deleting that sentence would leave the page
+    #: saying only that a copy is in the EU, and `must_mention` would still pass
+    #: because "Qatar" appears elsewhere on the page a dozen times.
+    approved_sentences:
+      - "Backups are kept in two places, and only one of them is in Qatar."
+      - "Nightly database dumps and avatar archives are written to the server itself, in Qatar, and kept for 14 days."
+      - "Separately, Google Cloud takes a daily snapshot of the server's disk and stores it in the European Union multi-region, also kept for 14 days, so a complete copy of the data we host in Qatar is held in the EU as well."
+      - "Those snapshots are taken while the machine is running, so they capture the disk as it stood at that moment rather than a cleanly closed database, which is why we keep the nightly dumps as well."
+      - "International Data Transfers In short: Your workspace data is hosted in Qatar, and daily snapshots of that server's disk are stored in the European Union."
+      - "Daily snapshots of our server's disk are also stored in the European Union multi-region (see Section 8 ), so a complete copy of the hosted data is held there as well as in Qatar."
+      #: #395 (2026-09-21): §9 says what the 30-day purge does NOT reach. TRUE by
+      #: `usage.purge_deleted_workspaces` (never touches tarballs or snapshots)
+      #: and the two 14-day retentions the sentences above already state.
+      - "Backups are not edited: the nightly dumps and daily disk snapshots described in Section 8 are each kept for 14 days and roll off on their own schedule, so a purged workspace is out of every backup 14 days after the purge."
+      #: lane intern (2026-12-09, foxy-extras plans/sale-page-internships.md A1.3 D11 a and A1.5, the owner's approval):
+      #: privacy.html section 9's internship paragraph. TRUE by deploy/backup.sh (`--exclude-table-data=internship_applications`:
+      #: the nightly dump keeps the table, never its rows) and the 14-day snapshot retention the sentences above state.
+      - "Applications are left out of our nightly backups; copies in our server’s disk snapshots are gone within a further 14 days."
+      #: sale-sdk-manual rework 1 (2026-09-30): two SDK-manual sentences join this class on a NAME, not on a
+      #: backup claim. `model_dump` is the Pydantic method hashing.canonical_json calls
+      #: (sdk/src/foxy_audit/hashing.py, `canonical_json`), and `policy_snapshot` / `policy_snapshot_hash` are
+      #: the keys backend/app/routers/logs.py's `ingest_batch` adds to every stored record. Both TRUE, checked
+      #: against that code;
+      #: neither says anything about where a backup is kept.
+      - "An object from a model library is turned into plain data first, when it offers a way to do that ( model_ dump , dict or to_ dict ), so it commits the same way as the data inside it."
+      - "The backend also adds keys of its own to the metadata it stores: policy_ snapshot and policy_ snapshot_ hash , your workspace's policy when the record arrived, and client_ seq_ gap when a record before it is missing or late."
+      #: L64 rework 4 (2026-11-17, plans/l64-health-data.md Amendment 5, RW22): one more SDK-manual sentence joins
+      #: on the same NAME, `model_dump`, not on a backup claim. TRUE, checked against
+      #: sdk/src/foxy_audit/policy.py `_unwrapped` (model_dump, then dict, then to_dict, as canonical_json tries
+      #: them); it says nothing about where a backup is kept. Approved here for MAIN's word.
+      #: L65 (2026-11-17, plans/l65-reading-gaps.md D3): the clause likening the reading to the record's hash is
+      #: dropped. It was not exact: hashing.canonical_json unwraps only the outermost object and hashes a nested one
+      #: as str(obj), while the reading unwraps at every level, which the sentence now says.
+      - "An object such as a provider's reply is read through its model_ dump() , dict() or to_ dict() at every level, and a value that is not text, such as a number, is read as before."
+
+      #: L55 (2026-11-09, f5-live-proof.md section 3): the dashboard's copy of Live proof's promises in plain
+      #: words (the Proof page's script, held to backend/app/proof.py PLAIN by
+      #: foxy-dashboard/test_l55_proof_page.py), flattened by `_prose()` into one "sentence" with the code around it.
+      #: It joins this class on the restore check's promise, "Backups restore": a claim that a backup restores, not
+      #: about where one is kept, and true as far as the check measures it (the monthly restore drill's pass line,
+      #: no older than 35 days, `proof.check_restore`; the Proof page shows the check red when it is not). Added by
+      #: the L55 executor for MAIN's word at the gate. L56 (2026-11-10, Amendment 6, A8): the line gains check 11's
+      #: promise (`egress`), so the approved sentence moves with it; the restore promise it is approved for is unchanged.
+      #: L62 (2026-11-13, section 8 and Amendment 10): the line gains checks 12, 13 and 15 (`judge_payload`, `deletion`,
+      #: `site_security`), thirteen promises in all; each is what its check measures (Amendment 10, 1 and 7: the judge's
+      #: allowed fields, nothing kept past its period, the sign-in and pay pages' headers and certificates). The restore
+      #: promise it is approved for is unchanged.
+      #: L63 (2026-11-14, section 10 and Amendment 13): the line gains check 16's promise (`evidence_pack`, what the
+      #: nightly verifier run measures), fourteen in all, and the sentence now ends at the comment after it that names
+      #: the once-a-day checks. The restore promise it is approved for is unchanged.
+      - '*/ var PROOF_PLAIN={"chain":"Records cannot be changed without it showing","anchor":"The chain is sealed publicly on time","local_checks":"Calls under block or redact were checked locally","grading":"Every record was graded","capture":"No record was lost on the way","retention":"Old data is removed on schedule","restore":"Backups restore","isolation":"No other customer can read this workspace''s data","keys":"Stored AI provider keys are encrypted","egress":"Each record was checked for your AI''s text before it was sent","judge_payload":"The AI judge was given only the allowed fields","deletion":"Nothing of this workspace is kept past its time","site_security":"The sites where you sign in and pay are served securely","evidence_pack":"Foxy''s public verifier checks your evidence pack every night"}; /* L63 · the checks recorded once a day, not every hour (app/proof.py DAILY_CHECKS): their line says so.'
+
+  data_location_exclusivity:
+    value: "no surface may claim data is only in one place"
+    detail: >-
+      Two false residency sentences have shipped from this section. #289 said
+      hosting was in the United States when it is in Qatar. #294 said backups
+      "do not leave Qatar" when the GCP snapshots are in the EU multi-region.
+      BOTH TOOK THE SAME GRAMMATICAL SHAPE — a place plus a totality word — and
+      that shape is what this class guards.
+    established: "vault #289 (2026-09-01) and #294 (2026-09-01), both measured, not inferred"
+    #: ⚠ #313 — WIDENED 2026-09-09 FROM ONE PAGE TO ALL BUT ONE.
+    #:
+    #: This carried `scope_to: ['foxy-sale-page/privacy.html']`, and MAIN's
+    #: mutation *"Every copy of your data remains inside Qatar at all times."*
+    #: into pricing.html was NOT caught. Not because the pattern missed it — it
+    #: selects that sentence — but because pricing.html was not a page the class
+    #: looked at. A residency claim is false wherever it is printed, and 29 of
+    #: the 32 surfaces could print one unguarded.
+    #:
+    #: So the scope is now an EXCLUSION with a reason per page, not an
+    #: allowlist. Default: every customer-facing surface. The exclusion's
+    #: original reason is preserved verbatim below rather than restated — it was
+    #: a good reason and it is still true.
+    scope_excludes:
+      - file: "foxy-sale-page/trust.html"
+        why: >-
+          trust.html's sub-processor table has no sentence boundaries, so
+          flattening it produces one enormous pseudo-sentence that would land in
+          the approval list unreadably. That table's Location column is guarded
+          structurally by `hosting_country` instead — mutations A2 and A8 prove
+          it. This is the exclusion the class was born with; #313 widened
+          everything around it and did not remove it.
+          ⚠ AND ITS COST IS BIGGER THAN ITS REASON, MEASURED 2026-09-09. The
+          reason is about the TABLE; the exclusion is about the FILE. Mutation D
+          injected "All of your data stays in Qatar at all times." into
+          trust.html's PROSE, outside the table, and this class did not select it
+          — the sentence carries no hosting word, so `hosting_country` does not
+          reach it either. (It failed the build anyway, on
+          `test_every_approved_sentence_is_still_on_a_page`, because the
+          insertion split an approved sentence. That is luck, and it is recorded
+          as luck rather than counted as coverage.) Closing it properly needs a
+          sentence-boundary-aware flattening of table rows in `_prose()`, not a
+          wider scope here. Written down rather than discovered later.
+    sentence_pattern: '(?:Qatar|Doha|me-central1|European Union|\bEU\b|EEA|United States|Pakistan|Ireland|Germany|Singapore)[^.]{0,60}\b(?:only|solely|exclusively|at all times|entirely|never leaves?|never leave|do(?:es)? not leave|remains? within|stays? within|remains? in|stays? in|and nowhere else|nothing|nowhere|outside|beyond|at no time|without exception)\b|\b(?:only|solely|exclusively|at all times|entirely|never leaves?|never leave|do(?:es)? not leave|remains? within|stays? within|remains? in|stays? in|and nowhere else|nothing|nowhere|outside|beyond|at no time|without exception)\b[^.]{0,40}(?:Qatar|Doha|me-central1|European Union|\bEU\b|EEA|United States|Pakistan|Ireland|Germany|Singapore)|\b(?:all|every|any|no|none of the) (?:copies|copy|data|backups?|snapshots?)\b[^.]{0,60}(?:Qatar|Doha|me-central1|European Union|\bEU\b|EEA|United States|Pakistan|Ireland|Germany|Singapore)'
+    approved_sentences:
+      - "Backups are kept in two places, and only one of them is in Qatar."
+      - "Pakistan: while the Personal Data Protection Bill remains in draft form (see Section 1 ), we extend the same rights described above to individuals in Pakistan as a matter of policy, not only where currently legally mandated."
+      #: ⚠ Brought in 2026-09-09 by the `outside` limb, and it is about CUSTOMERS
+      #: rather than about data — a governing-law clause, not a residency claim.
+      #: Approved rather than excluded, because terms.html is otherwise covered
+      #: by this class now and a contract page can state a false residency fact
+      #: as easily as a marketing one. One true sentence in the list is a cheaper
+      #: price than a page nobody checks.
+      - "Because we serve customers outside Pakistan, enterprise customers may reasonably negotiate a different forum or arbitration clause at contract time: this default applies absent a signed Order Form or MSA saying otherwise."
+    #: ⚠ ADDED 2026-09-09 WITH THE `nothing`/`nowhere`/`outside`/`beyond`/
+    #: `at no time` WORDS. The first example is the mutation that drove them: it
+    #: went UNCAUGHT against the pattern built from #289 and #294, because both
+    #: of those were POSITIVE ("remains within", "do not leave") and nobody had
+    #: yet written the claim as a NEGATION. The rest probe the other new words
+    #: one at a time, so loosening any single one fails here rather than passing
+    #: in silence. ⚠ These are counter-examples: approving one would neutralise
+    #: it while leaving `test_every_class_pattern_still_matches_its_examples`
+    #: green.
+    must_match_examples:
+      - "Nothing we hold is stored outside Qatar, ever."
+      - "We store nothing beyond the European Union."
+      - "Metadata sent to the judge remains in Singapore and nowhere else."
+      - "At no time does customer data reach the United States."
+
+  transfer_safeguards:
+    value: "no safeguard may be asserted that has not been evidenced"
+    detail: >-
+      As at 2026-09-01, confirmed by the owner: OpenAI — NO DPA or SCCs ever
+      executed, a key is set and that is all. Google Cloud — probably covered by
+      auto-incorporated terms, artefact never produced. Paddle — sandbox.
+      Payoneer — nothing. Qatar — no Article 46 instrument exists.
+    established: "vault #293, answered by the owner 2026-09-01"
+    #: ⚠ #313 — WIDENED 2026-09-09 FROM ONE PAGE TO ALL BUT THREE, same defect
+    #: and same fix as `data_location_exclusivity` above. The three exclusions
+    #: are the CONTRACT instruments, which is the reason this class always had —
+    #: preserved here per page rather than as one sentence about a set, so
+    #: adding a fourth exclusion means writing a fourth reason.
+    #: ⚠ MEASURED before the widening, at 2026-09-09: outside privacy.html the
+    #: pattern selects five sentences on dpa.html, two on msa.html, two on
+    #: terms.html and one on legal.html. Every one of the nine on the contract
+    #: pages is either the document's own title or a forward obligation; the one
+    #: on legal.html is an index card naming the DPA by title, and it is
+    #: APPROVED rather than excluded so that page keeps its coverage.
+    scope_excludes:
+      - file: "foxy-sale-page/dpa.html"
+        why: >-
+          A CONTRACT instrument, full of this language by design — a contract
+          says what the parties will rely on, which is a forward obligation, not
+          a statement of present fact. privacy.html §13 states present fact, and
+          present fact is what this class is about.
+          ⚠ See open_questions.dpa_asserts_scc_reliance: dpa.html says "the
+          parties rely on the EU Standard Contractual Clauses", which is the same
+          assertion C2b removed from §13. C2b did NOT rewrite it — changing
+          contract text needs a lawyer — and neither did the 2026-09-09 roster
+          phase. It must not be forgotten.
+          ⚠ A SECOND, MECHANICAL REASON, measured: `_prose()` strips tags but not
+          `<style>` bodies, so flattening dpa.html yields a 3,000-character
+          pseudo-sentence of CSS that matches this pattern through the word
+          "Clauses" in the prose glued to its end. It could not be approved
+          readably even if the page were not a contract.
+      - file: "foxy-sale-page/msa.html"
+        why: >-
+          A CONTRACT instrument, same reason. Its two matches are both the DPA's
+          own title inside an incorporation-by-reference clause.
+      - file: "foxy-sale-page/terms.html"
+        why: >-
+          A CONTRACT instrument, same reason. Its two matches are both the DPA's
+          own title inside an incorporation-by-reference clause.
+    sentence_pattern: 'Standard Contractual Clauses|\bSCCs?\b|\bClauses\b|data processing agreement|Article 46|adequacy decision|International Data Transfer Addendum'
+    approved_sentences:
+      #: ⚠ legal.html's, brought in by #313's widening. It is the legal index's
+      #: card for the DPA — a document TITLE and a description of what the
+      #: document covers, asserting no safeguard. Approved rather than excluded,
+      #: so legal.html stays covered for a sentence that would assert one.
+      - "Read the MSA → Data Processing Agreement The Article 28 terms for customers who are data controllers: roles, sub-processors, transfers and audit rights."
+      #: ⚠ THE §13 SENTENCES REWRITTEN 2026-09-09 for the Singapore destination.
+      #: Each one says what has NOT been executed. Per #314 a commitment is not
+      #: an executed safeguard, so none of them names a mechanism as in place.
+      - "Neither Qatar nor Singapore is the subject of an EU adequacy decision, and for the United States we cannot yet evidence a safeguard for every sub-processor: all three destinations are set out below."
+      - "Singapore is not the subject of a European Commission adequacy decision, so this is a transfer to a third country without adequacy and it too requires a safeguard under Article 46 GDPR."
+      - "No Article 46 instrument has been executed for this destination."
+      - "We have entered into no Standard Contractual Clauses and no other Article 46 mechanism with Alibaba Cloud; intending to obtain one is not the same as having one, so we name none here until one exists and we will publish the date it took effect when it does."
+      - "If you are an EEA, UK, or Swiss customer and need a named Article 46 safeguard for any of these destinations before sending personal data, write to privacy@foxyaudit.tech and we will tell you exactly where we are."
+      - "The safeguard Article 46 GDPR requires for a transfer from the EEA, UK, or Switzerland to the United States is the EU Standard Contractual Clauses , together with the UK International Data Transfer Addendum for UK transfers and Swiss Federal Act on Data Protection safeguards for Swiss transfers."
+      - ": no data processing agreement has been executed, so no Standard Contractual Clauses cover this transfer."
+      - "Google's standard cloud terms incorporate the Clauses and we expect them to apply, but we have not obtained the executed instrument and have not confirmed which of these services those terms cover."
+      - "Qatar is not the subject of a European Commission adequacy decision."
+      - "A transfer of personal data from the EEA, UK, or Switzerland to our hosting region in Qatar is therefore a transfer to a third country without adequacy, and it requires a safeguard under Article 46 GDPR."
+
+  # ── the class whose source of truth is CODE, added 2026-09-09 ──────────────
+  #
+  # ⚠ WHY THIS IS NOT A LIST OF THREE PROVIDER NAMES.
+  #
+  # Every other assertion here is a fact somebody measured and wrote down. This
+  # one is a fact the repository already holds and can restate on every run:
+  # `JUDGE_PROVIDERS` in backend/app/judge_routing.py is the complete set of
+  # judges this deployment can route an org's grading to. A hardcoded roster
+  # would go stale the moment a fourth is added and nobody would learn it from
+  # the build; keyed on the tuple, a fourth provider fails the sale-page suite
+  # on the commit that introduces it.
+  #
+  # ⚠ AND THE RULE IS ONE-DIRECTIONAL, WHICH IS THE WHOLE POINT ([[#330]]).
+  # It reads "every provider the code can route to is NAMED on the disclosure
+  # surfaces", never "every name on the pages is in the code". That asymmetry is
+  # what lets the correction land BEFORE the code it corrects:
+  #
+  #   · production serves 8e6a083, where `PROVIDERS = ("gemini","openai","both")`
+  #     and `qwen` appears zero times in models.py, config.py and the dashboard.
+  #     Nothing on foxyaudit.tech can route to a third provider, so nothing there
+  #     misleads anyone today, and a page naming three while the tree routes to
+  #     two still satisfies this rule.
+  #   · devtool's tree routes to three, and its pages now name three.
+  #
+  # So the page and the backend can travel together at the promotion instead of
+  # the page having to chase the code. Reversing the direction would make this
+  # correction unmergeable until the backend shipped — which is exactly the
+  # ordering #330 was filed about.
+  judge_provider_roster:
+    value: "every judge provider judge_routing.JUDGE_PROVIDERS can route to is named on the disclosure surfaces"
+    detail: >-
+      As at 2026-09-09 the tuple is ("gemini", "openai", "qwen"). A workspace
+      selects its judge in the dashboard (foxy-audit-premium.html's
+      `<option value="qwen">`), supplies its own key per provider
+      (`OrgPolicy.qwen_key_enc`), or on the platform-key tiers uses keys managed
+      by Foxy Audit — the identical arrangement the other two providers have had
+      since before this class existed, decided upstream by `platform_keys_allowed`
+      / `PLATFORM_KEY_TIERS`. Qwen is therefore a NEW DESTINATION, not a new
+      arrangement, and the disclosure treats it exactly as it treats the other
+      two.
+
+      ⚠ THE TWO SENTENCES THAT USED TO SIT HERE WERE THE TWO [[#340]] CORRECTED
+      ON THE PAGES, and they stayed in this file for a whole commit after the
+      pages were fixed. They read "What Qwen receives is what every judge
+      receives" and "Both are answered inside Foxy Audit and move no data
+      outward". Both are false, for the reasons set out in
+      `judge_provider_payload` below.
+      That is [[#343]], and it is [[#314]]'s third defect again — THE PAGE IS
+      FIXED AND THE ARTEFACTS CITING IT ARE NOT — committed this time by the
+      register whose whole job is to catch it. What follows is deliberately a
+      POINTER rather than a second copy of the facts: two copies drift, and this
+      entry is what drifting looks like.
+
+      Qwen receives the `judge.content_blind_meta` projection every judge
+      receives — an allowlist of bounded, identity-blind metadata (no hashes,
+      no identifiers since [[#393]]), applied by the
+      worker before any provider is called — AND, where the model calls
+      `check_prior_reviews`, the aggregate prior-review counts recorded in
+      `judge_provider_payload`. It is the only provider given tools, and the two
+      tools differ in where the answer goes: the escalation is answered inside
+      the customer's own workspace and sends nothing on, while the lookup's
+      answer is posted back to the provider. Every code reference, and what
+      guards it, is in `judge_provider_payload`.
+    established: >-
+      Read from the code 2026-09-09: judge_routing.py:51 (JUDGE_PROVIDERS),
+      :53-54 (the combinations gemini+qwen / openai+qwen / all), qwen_judge.py:590
+      (BYOK key resolution), foxy-audit-premium.html:3124 (`<option value="qwen">`,
+      the dashboard option; the line re-derived 2026-09-29, #432, and 2026-10-07,
+      cutover-security S1, and 2026-10-23, issue-lanes L19 and L20, and 2026-10-26,
+      issue-lanes L25, and 2026-10-28, issue-lanes L33, and 2026-11-05, L49, and 2026-11-06, L51, and 2026-11-13, L62, and 2026-11-14, L63, and 2026-11-19, L67, and 2026-12-04, L85).
+      The processing region is established in the source comment beside
+      privacy.html §8's bullet: config.py:50 hardcodes the dashscope-intl
+      endpoint, four compose/env files pin the same URL, and Alibaba Cloud Model
+      Studio's regions documentation (read 2026-09-09,
+      https://www.alibabacloud.com/help/en/model-studio/regions/) states that
+      domain is the Singapore region's. NOT inferred, and not re-derived here.
+    source_of_truth: "backend/app/judge_routing.py::JUDGE_PROVIDERS"
+
+    #: provider id in the tuple -> the string that must appear, verbatim, in the
+    #: rendered prose of every page in `must_appear_on`. A provider id with no
+    #: entry here fails the build, so a fourth provider cannot ship silently:
+    #: whoever adds it has to decide what the pages call it.
+    provider_names:
+      gemini: "Gemini"
+      openai: "OpenAI"
+      qwen: "Qwen"
+
+    #: The DISCLOSURE surfaces — the two pages that publish the sub-processor
+    #: roster as a statement of present fact — AND THE SECTION ON EACH THAT IS
+    #: THE ROSTER.
+    #:
+    #: ⚠ #341 — THE SECTION NUMBER IS THE FIX, NOT DECORATION. This was a bare
+    #: list of files, and the guard matched the provider's name anywhere in the
+    #: page's prose. MEASURED at b032f0a: strip "OpenAI" out of §8's roster
+    #: bullet and the guard still passed, because "OpenAI" survives at :138 (the
+    #: BYOK bullet), :167 (§7's lawful-basis example) and twice in §13. The
+    #: deletion WAS caught — but only by three OLDER guards that carry hardcoded
+    #: name lists, and a FOURTH provider is exactly the case those lists know
+    #: nothing about. This class would then be the only guard looking, and an
+    #: incidental mention elsewhere on the page would satisfy it.
+    #:
+    #: ⚠ AND THE SECTION ALONE WAS NOT ENOUGH — the second measurement, and the
+    #: only reason this did not stop one refinement short of the defect. With
+    #: the section scope in place, deleting "OpenAI, L.L.C." from §8's roster
+    #: bullet STILL passed: §8's own "In short:" paragraph says "Google/OpenAI
+    #: grade metadata", three lines above the list it summarises. So the guard
+    #: matches ROSTER ENTRIES — a bullet, or a table row with data cells — and
+    #: the entry must carry a place. A summary names no Location, so it cannot
+    #: tell a reader WHERE that recipient processes their data, and being told
+    #: who without being told where is not the disclosure this section makes.
+    #:
+    #: ⚠ These are the same numbers `ROSTER_SECTIONS` carries in
+    #: tests/sale_page/test_site_wide_claims.py for its own three-way diff. They
+    #: are ASSERTED equal rather than trusted — two copies of a section number
+    #: is exactly the shape that drifts.
+    must_appear_on:
+      - file: "foxy-sale-page/privacy.html"
+        roster_section: 8               # §8 Sub-processors & Third Parties
+      - file: "foxy-sale-page/trust.html"
+        roster_section: 6               # §6 Sub-processors (the table)
+
+    #: ⚠ [[#343]] — AND A SECOND, WEAKER RULE OVER EVERY OTHER SURFACE: a page
+    #: that names ANY judge provider must name them all. `must_appear_on` above
+    #: is about the two pages that must state the roster; this is about the
+    #: pages that merely mention it, and it is the rule that was missing when
+    #: how-it-works.html:56 went on selling "You choose the model (Gemini,
+    #: OpenAI, or both)" through three commits of this phase. A closed set of
+    #: two, on any page, is the same false claim wherever it is printed.
+    #:
+    #: MEASURED 2026-09-09 across all 32 surfaces: eight name at least one
+    #: provider. Seven name all three. The eighth is dpa.html, excluded below.
+    #: Re-measured 2026-09-30 across all 52, after sale-sdk-manual added the
+    #: manual's twenty pages: still eight, and none of the twenty names one.
+    #: Re-measured 2026-10-26 across all 53, after L25 (#608) gave the customer
+    #: sign-in its own page (foxy-dashboard/login.html): still eight; it names none.
+    names_all_or_none:
+      excludes:
+        - file: "foxy-sale-page/manual-inspector.html"
+          why: >-
+            L58 (2026-11-11). The Inspector chapter names the AI client libraries
+            `foxy inspect` reads in a customer's code (OpenAI's, Anthropic's,
+            Google's, LiteLLM, LangChain), not the providers Foxy Audit's judge
+            uses. "OpenAI" there is a library the scan knows, and naming Gemini or
+            Qwen beside it would describe the judge on a page that is not about it.
+        - file: "foxy-sale-page/dpa.html"
+          why: >-
+            CONTRACT TEXT that names CONTRACTING ENTITIES, not model brands. §5's
+            parenthetical names "Google LLC and/or OpenAI, L.L.C." and, since
+            2026-09-19 (#198), "Alibaba Cloud (Model Studio) … on the Qwen
+            judge" — so it now carries the whole roster (the three-way diff in
+            tests/sale_page/test_site_wide_claims.py holds it to that), but the
+            word "Gemini" is still not on the page because the entity Foxy
+            contracts with is Google LLC. This rule counts brand names, so the
+            page would read as partial for a reason that is not a defect.
+
+    #: ⚠ THE SCOPE LIMIT, MEASURED RATHER THAN ASSUMED — an undeclared scope is
+    #: the #292 shape. `meta.surfaces` is rglob'd for *.html and yields 54 files
+    #: (52 under foxy-sale-page/, twenty-one of them the SDK manual's pages: twenty since
+    #: sale-sdk-manual on 2026-09-30, the Inspector chapter since L58 on 2026-11-11; plus foxy-dashboard/foxy-audit-premium.html
+    #: and, since L25 on 2026-10-26, foxy-dashboard/login.html, the sign-in's own page),
+    #: so the manual's built pages are reached and docs/sdk/*.md, their source, is not;
+    #: this class — like every other one in this file — CANNOT reach:
+    #:   · backend/app/templates/compliance_passport.html (not under a surface)
+    #:   · any .md, including docs/compliance/ and the repo README
+    #:   · the .docx policy set, which is not in this repository at all
+    #: A judge provider named in any of those, or missing from them, is not
+    #: covered by this guard. That cost is written down rather than discovered.
+    not_reached:
+      - "backend/app/templates/compliance_passport.html"
+      - "*.md (docs/compliance/, README.md)"
+      - "the .docx policy set (not in this repository)"
+
+    #: Contract pages are excluded and the reason is the one `transfer_safeguards`
+    #: gives, applied to a roster instead of a safeguard.
+    excluded_surfaces:
+      - file: "foxy-sale-page/dpa.html"
+        why: >-
+          CONTRACT TEXT, not a disclosure. §5's parenthetical roster sits inside
+          a general authorization, so it is a list of what the Customer
+          authorises, not a statement of where data goes with a Location per
+          entry. Its roster is held equal to the two disclosure pages by the
+          three-way diff in tests/sale_page/test_site_wide_claims.py
+          (`DPA_ROSTER_SHORTFALL`, empty since 2026-09-19 — #198), which is the
+          right guard for a roster; this class's per-entry Location rule is not.
+      - file: "foxy-sale-page/msa.html"
+        why: "CONTRACT TEXT. It names no sub-processor; it incorporates the DPA."
+      - file: "foxy-sale-page/terms.html"
+        why: "CONTRACT TEXT. It names no sub-processor; it incorporates the DPA."
+
+  # ── [[#340]] — WHAT A PROVIDER RECEIVES, added 2026-09-09 ─────────────
+  #
+  # ⚠ THE SIBLING OF `judge_provider_roster`, AND THE ONE THAT WAS MISSING.
+  # That class asks WHO grades. This one asks WHAT THEY GET, which is the half a
+  # sub-processor disclosure exists for — naming a recipient without saying what
+  # reaches them discloses a name, not a transfer.
+  #
+  # ⚠ IT EXISTS BECAUSE THE ROSTER PHASE ITSELF PUBLISHED TWO FALSE SENTENCES.
+  # privacy.html §8's Alibaba bullet said, at b032f0a:
+  #
+  #   (a) "receives exactly what the providers above receive" — FALSE. On the
+  #       second turn Qwen alone also receives `_prior_reviews_payload`: the five
+  #       counts in `_PRIOR_REVIEW_COUNTS` plus the policy_tag. gemini.py and
+  #       openai_judge.py send no tools, so they have no second turn at all.
+  #   (b) "Both of those are answered by Foxy Audit and send nothing further
+  #       outward" — FALSE of the second tool. `flag_for_human_review` ends the
+  #       grade locally and sends nothing on; `check_prior_reviews`' answer is
+  #       json.dumps'd into a role:"tool" message, appended to `messages`, and
+  #       `_post`ed back to dashscope-intl.aliyuncs.com. The counts leave.
+  #
+  # ⚠ CONTENT-BLINDNESS WAS NEVER BREACHED. Bounded non-negative integers and a
+  # policy tag that was already on the wire a turn earlier — no raw text, no
+  # reviewer note, no row id; `_prior_reviews_payload` drops every other key at
+  # the boundary. What was wrong is the DISCLOSURE, on the page whose whole job
+  # is to state it, written in the phase that exists to remove exactly this. That
+  # is [[#294]]'s shape: one false sentence corrected and another published in
+  # the same edit.
+  #
+  # So the disclosure is tied to the code the way the roster is. If the payload
+  # or the tool set moves, the build goes red and somebody re-reads the sentence.
+  judge_provider_payload:
+    value: "the disclosure states what each judge provider receives, and goes red when that set changes"
+    detail: >-
+      Every judge receives `judge.content_blind_meta`'s projection and nothing
+      else. Qwen additionally receives, and ONLY where the model calls
+      `check_prior_reviews`, the counts in `_PRIOR_REVIEW_COUNTS` plus the
+      policy_tag — and that answer is sent BACK to the provider on a second
+      request, so those counts leave the process. `flag_for_human_review` is the
+      other tool and behaves oppositely: `_escalation(message)` turns the call
+      into a Verdict and returns, no second request is made, nothing is sent on.
+      The two tools are disclosed separately because they differ in the only way
+      a reader cares about.
+    established: >-
+      Read from the code 2026-09-09 at b032f0a, by execution rather than by
+      review: qwen_judge.py:236 (`_PRIOR_REVIEW_COUNTS`), :248-283
+      (`_prior_reviews_payload`, which coerces every count to a non-negative int
+      and drops every other key), :684-708 (the role:"tool" message being
+      appended to `messages` and `_post`ed back), and :640-648 (escalation wins
+      and ENDS the grade, so the first tool never reaches a second request).
+      gemini.py and openai_judge.py contain zero occurrences of `tools` or
+      `tool_call` — measured, `grep -c`.
+    source_of_truth: "backend/app/qwen_judge.py::_PRIOR_REVIEW_COUNTS, and every tool DECLARATION in that module"
+
+    #: ⚠ [[#344]] — THE TOOL READ IS BY SHAPE, NOT BY SYMBOL NAME. It used to
+    #: read exactly `_TOOLS` and `_PRIOR_REVIEWS_TOOL`, so a third tool declared
+    #: under any other name — `_ESCALATE_V2`, a tool built inside a helper —
+    #: would have shipped with this class green and its limit undeclared. The
+    #: whole module is now walked for tool DECLARATIONS: a dict carrying `type`
+    #: whose `function` mapping has both a `name` and a `description`. The
+    #: `description` is what separates a declaration from the assistant-message
+    #: ECHO the second turn rebuilds, which carries `name` and `arguments` and
+    #: is not an offer of a tool.
+    tools_declared_in: "backend/app/qwen_judge.py"
+
+    #: ⚠ AND THE OTHER HALF OF A PUBLISHED SENTENCE. privacy.html §8 says the
+    #: Qwen judge is "the one judge we give tools to" and that the counts are
+    #: "one thing the other judges never receive"; judge.html says "Gemini and
+    #: OpenAI have no such lookup and never receive it". Those are claims about
+    #: modules this class would otherwise never open. Measured 2026-09-09: zero
+    #: tool declarations in either. If one gains a tool, three sentences on two
+    #: pages become false at once.
+    no_tools_in:
+      - "backend/app/gemini.py"
+      - "backend/app/openai_judge.py"
+
+    #: The extra payload, as the code assigns it. The guard `ast`-reads the tuple
+    #: and fails if it differs — not because a sixth count would be a breach, but
+    #: because the sentence on the page enumerates these five and nobody would
+    #: otherwise learn that it had stopped being complete.
+    prior_review_counts:
+      ["escalations", "cleared", "confirmed_breach", "policy_gap", "window_days"]
+
+    #: ⚠ `policy_tag` IS DELIBERATELY NOT IN THAT LIST. `_prior_reviews_payload`
+    #: sets it from the row being graded, not from the lookup's answer, so it is
+    #: a byte that was already on the wire one turn earlier. The page says "and
+    #: the tag itself" rather than listing it as a sixth count, which is what the
+    #: code does.
+    echoed_from_the_first_turn: ["policy_tag"]
+
+    #: One entry per tool the judge is offered. `answer_leaves_the_process` is
+    #: the fact the disclosure turns on.
+    #: ⚠ THAT BOOLEAN IS A HUMAN READING OF `evaluate`, NOT SOMETHING `ast` CAN
+    #: DECIDE, and this is the class's honest limit. What the guard enforces is
+    #: that the SET of tools has not moved and that neither entry's `why` or
+    #: `disclosure_phrases` has been emptied; when the set does move, a human is
+    #: forced back to `evaluate` to answer the question again for the new tool.
+    #: A register that could be loosened by flipping a boolean is why the phrases
+    #: below are required of BOTH tools rather than only of the one that leaves.
+    tools:
+      - name: flag_for_human_review
+        answer_leaves_the_process: false
+        why: >-
+          `_escalation(message)` reads the call, clamps `risk_score`, truncates
+          `reason`, and RETURNS a Verdict. Escalation wins over a lookup in the
+          same message (qwen_judge.py:640-648), so this path never reaches the
+          second `_post`. The escalation is written into the customer's own
+          workspace for a reviewer there; no byte goes to the provider.
+        disclosure_phrases:
+          - "the escalation is recorded inside your own workspace and nothing is sent onward"
+      - name: check_prior_reviews
+        answer_leaves_the_process: true
+        why: >-
+          The answer is `json.dumps`'d into a `{"role": "tool", ...}` message,
+          appended to `messages`, and sent with the second `_post` to
+          `settings.qwen_base_url` — the dashscope-intl endpoint, Singapore. The
+          counts therefore leave the process, and the page has to say so. Capped
+          at one extra round trip: the second request is built with `_TOOLS`, not
+          `_tools_for(...)`, so the lookup is off the table and cannot run twice.
+        disclosure_phrases:
+          - "the answer is sent back to the judge to grade with"
+          - "those counts do leave, to Alibaba Cloud, in Singapore"
+
+    #: Where the per-tool phrases above must appear, in the ROSTER SECTION rather
+    #: than anywhere on the page — same #341 reasoning as the roster class.
+    phrases_appear_on:
+      file: "foxy-sale-page/privacy.html"
+      roster_section: 8
+
+    #: ⚠ [[#343]] — EVERY SURFACE THAT DESCRIBES WHAT A JUDGE RECEIVES, not
+    #: only the two that publish the roster. This was `every_roster_mentions`
+    #: and covered privacy.html §8 and trust.html §6 alone, so judge.html — the
+    #: page whose ENTIRE SUBJECT is the judge — went on saying the judge
+    #: receives "only structural metadata about the exchange" over a list of
+    #: four items, and naming one tool of two, with the lookup appearing zero
+    #: times. #340 fixed the disclosure pages and left the explainer behind,
+    #: which is [[#314]]'s third defect one more time.
+    #: `roster_section: null` means the whole page — judge.html carries no
+    #: section ids, so there is no narrower scope to take.
+    payload_surfaces:
+      - file: "foxy-sale-page/privacy.html"
+        roster_section: 8
+        must_mention: ["prior human-review outcomes"]
+      - file: "foxy-sale-page/trust.html"
+        roster_section: 6
+        must_mention: ["prior human-review outcomes"]
+      - file: "foxy-sale-page/judge.html"
+        roster_section: null
+        must_mention:
+          - "prior-review counts"
+          - "sent back to the judge"
+          - "Gemini and OpenAI have no such lookup"
+
+    #: ⚠ WHAT THIS CLASS DOES NOT REACH, measured 2026-09-09 rather than assumed.
+    not_reached:
+      - >-
+        `judge.content_blind_meta`'s `safe_keys` allowlist — the projection EVERY
+        provider receives, and the thing §8's "only bounded metadata about the
+        interaction" sentence enumerates (#399). It is a local inside a
+        function rather than a module-level assignment, so the module-level
+        `ast` read this class uses does not reach it. A key added there widens
+        what all three providers receive and no guard here goes red. It is
+        guarded on the backend side by
+        tests/integration/test_judge_content_blindness.py, which is a different
+        suite with a different trigger — written down rather than counted.
+      - >-
+        Any outward payload that is neither the projection nor a tool answer.
+        There is none today; a third mechanism would be invisible here.
+      - >-
+        ⚠ NARROWED BY [[#344]], NOT CLOSED. The TOOL read no longer depends on
+        symbol names — the module is walked for declarations by shape — so a
+        tool under a new name is found now. `_PRIOR_REVIEW_COUNTS` is still
+        read BY NAME, so a payload assembled some other way, or that tuple
+        renamed, is still invisible. Reading it by shape is not possible: a
+        tuple of five strings has no shape to recognise, unlike a tool
+        envelope. This is the residue and it is stated rather than implied.
+      - "the same 53-file surface limit `judge_provider_roster` declares"
+
+  # ── the two classes #295 measured MISSING, added 2026-09-02 by C2-HARDEN ──
+  #
+  # ⚠ WHY THESE TWO AND WHY NOW. #295 attacked the class rule with four
+  # sentences it had never seen. Two were caught, including the two hardest.
+  # The two that got through were not caught because the guard was weak — they
+  # got through because THE CLASSES DID NOT EXIST, and a guard cannot assert
+  # about a class nobody registered. So "the guard is green" means "no false
+  # claims OF A REGISTERED CLASS", and the only fix for that is to register the
+  # class before the sentence is written. Both sentences below are preserved as
+  # `must_match_examples`, which is what stops either class rotting into a
+  # pattern that matches nothing.
+
+  baa_contractual:
+    value: "no surface may claim a BAA exists, with anyone, until one does"
+    detail: >-
+      ⚠ THERE IS NO BUSINESS ASSOCIATE AGREEMENT ANYWHERE — vault #288, searched
+      across the repo, the sale page and the vault 2026-09-01. No BAA, no BAA
+      offering, no process. There are no paying customers (the owner,
+      2026-10-14), but any evaluator can send PHI through the SDK, so
+      the sentence "we sign BAAs" is the single most valuable false claim
+      somebody could add to this site, and it is one form away from feeling
+      true.
+
+      ⚠ AND THE TRAP THAT MAKES THIS CLASS URGENT RATHER THAN TIDY: task C3 of
+      the owner action checklist will produce a BAA WITH GOOGLE, because Google
+      Cloud signs one for free. A BAA with Google is not a BAA with customers.
+      It covers Foxy's use of Google's HIPAA-eligible services; it gives a
+      customer nothing and makes Foxy nobody's business associate. The moment it
+      is executed, "we have a BAA" becomes tempting AND half-true, which is the
+      worst kind. THIS CLASS EXISTS BEFORE THE TEMPTATION, so the sentence has
+      to be written down and its counterparty named before it can ship.
+
+      There are zero matching sentences on any surface today, and
+      `approved_sentences` is EMPTY ON PURPOSE. That is not a class guarding
+      nothing: it is a class saying no sentence on this subject is approved, and
+      any sentence on this subject fails.
+    established: "vault #288 (2026-09-01, measured) and #295 (2026-09-01, MISSED by the class rule)"
+    #: ⚠ DELIBERATELY NOT SCOPED. dpa.html, msa.html and terms.html are contract
+    #: instruments and the other classes exempt them for good reasons — but the
+    #: contract pages are exactly where a BAA clause would be added, and a BAA
+    #: clause in a contract is not a forward obligation, it is an assertion that
+    #: an instrument exists. Every surface, no exceptions.
+    sentence_pattern: '\bBAAs?\b|\bbusiness[\s-]associates?\b|\bcovered entit(?:y|ies)\b'
+    approved_sentences: []
+    must_match_examples:
+      #: ⚠ THE FIRST IS #295's, VERBATIM. It is false today and stays here as
+      #: the fixture that proves this class still fires.
+      - "We execute Business Associate Agreements with every healthcare customer before any protected health information is processed."
+      - "A signed Business Associate Agreement is in place with Google Cloud covering all HIPAA workloads."
+      - "Foxy Audit will act as your business associate under HIPAA and sign a BAA on request."
+      - "Because Foxy Audit is not a covered entity, no agreement is required before you send PHI."
+
+  security_specifics:
+    value: "no algorithm, key-rotation interval or assurance activity may be stated that is not evidenced"
+    detail: >-
+      #295 injected "All ledger data is encrypted at rest using AES-256 with
+      keys rotated every ninety days" and every test stayed green. It is
+      unverified in both halves: the ledger is not encrypted at rest with
+      AES-256 (the only AES on any surface is Fernet's AES-128-CBC, and it
+      protects BYOK provider keys, not ledger data), and no key-rotation
+      interval is enforced anywhere.
+
+      ⚠ THE CONSTRUCTION THIS CLASS GUARDS is a security control named together
+      with A SPECIFIC A READER COULD HOLD US TO — a named primitive, a rotation
+      cadence, or an assurance activity. That is precisely the shape a security
+      questionnaire invites and the easiest thing on this site to write from
+      memory rather than from evidence. The sentences currently approved are all
+      true and several are unflattering, which is the register working. Until
+      #419 this list carried "Not yet encrypted at rest: the OIDC client secret
+      and the webhook signing secret are currently stored in plaintext"; it left
+      only when both secrets went under the BYOK envelope (iris-b2b), and a
+      rewrite that had quietly dropped it would have failed
+      `test_every_approved_sentence_is_still_on_a_page`.
+    established: "vault #295 (2026-09-01, MISSED by the class rule)"
+    #: ⚠ #295 (second class), 2026-09-20: this was `scope_to: [privacy.html,
+    #: trust.html]` — an ALLOWLIST, the shape #313 retired for the other two
+    #: classes — and the register's own injected sentence, "All ledger data is
+    #: encrypted at rest using AES-256 with keys rotated every ninety days", put
+    #: on faq.html left the guard green: the questionnaire pages, where such a
+    #: sentence would actually be typed, were outside the class. The 2026-09-02
+    #: reasons for narrowing it were measured and still hold; they are now
+    #: written as EXCLUSIONS, each with its why, so every other customer-facing
+    #: page is covered by default and a new page is covered the day it lands.
+    scope_excludes:
+      - file: "foxy-dashboard/foxy-audit-premium.html"
+        why: >-
+          Measured 2026-09-02: ten matches, TEN OUT OF TEN JAVASCRIPT.
+          `_prose()` strips tags but not <script> bodies, so the flattened page
+          carries its own source (`_rotate_org_key`, a confirm-dialog string, a
+          comment about #249). Putting those in a prose approval list would make
+          the list unreadable, and an unreadable list is one somebody deletes.
+          ⚠ THE COST IS REAL: a false AES claim added to the dashboard's prose
+          is not caught by this class. Written here rather than forgotten.
+      - file: "foxy-dashboard/login.html"
+        why: >-
+          The dashboard's sign-in, moved to a page of its own at L25 (#608,
+          2026-10-26), and excluded for the dashboard's reason above: its one
+          match is a line of the brand panel, "Your provider keys are encrypted
+          at rest and never shown again.", which lives in a script's list
+          (GATE_LINES), so the flattened page reads the whole list as one
+          sentence. The line is true and is held to the code by
+          foxy-dashboard/test_l21_brand_lines.py (BYOK keys under the KEK,
+          shown once). The cost is the dashboard's too: a false claim typed
+          into this page's prose is not caught by this class.
+      - file: "foxy-sale-page/dpa.html"
+        why: "A contract instrument, exempted for the reason `transfer_safeguards` exempts it: forward obligation, not present fact."
+      - file: "foxy-sale-page/terms.html"
+        why: "A contract instrument, as dpa.html."
+      - file: "foxy-sale-page/acceptable-use.html"
+        why: "A contract instrument, as dpa.html."
+      - file: "foxy-sale-page/how-it-works.html"
+        why: >-
+          Describes the product's own mechanism (HMAC-SHA-256 commitments, the
+          chain hash) to buyers rather than stating a security posture to an
+          assessor; the mechanism pages are guarded by the SDK and verifier
+          suites, which recompute what they describe.
+      - file: "foxy-sale-page/sdk.html"
+        why: "Mechanism page, as how-it-works.html."
+      - file: "foxy-sale-page/hash-chain.html"
+        why: "Mechanism page, as how-it-works.html."
+      #: sale-sdk-manual, 2026-09-30: four chapters of the SDK manual describe the mechanism, and every match
+      #: in them is the mechanism's own name in a record sample, a field table or the rule catalogue
+      #: (`hmac-sha256` as a `commitment_alg` value, "ruleset_hash is SHA-256 over ..."). The manual's other
+      #: sixteen pages stay covered, and the glossary's two HMAC sentences are approved below, not excused.
+      #: ⚠ THE COST IS REAL: a false AES claim typed into the prose of these four pages is not caught here.
+      - file: "foxy-sale-page/manual-wire-format.html"
+        why: "Mechanism page, as how-it-works.html: its field table and record samples name commitment_alg values such as hmac-sha256."
+      - file: "foxy-sale-page/manual-evidence-model.html"
+        why: "Mechanism page, as how-it-works.html: it explains the HMAC-SHA-256 commitment and tabulates the commitment_alg values."
+      - file: "foxy-sale-page/manual-rules.html"
+        why: "The rule catalogue, a mechanism page: it defines ruleset_hash as SHA-256 over the frozen definition, and a measurement table counts sha256-digest findings."
+      - file: "foxy-sale-page/manual-decorator-and-client.html"
+        why: "Its one match is code, not prose: the record sample a receipt prints (\"commitment_alg\": \"sha256-legacy\"). Flattened into the approval list it would make the list unreadable, the dashboard's reason above."
+    sentence_pattern: '\b(?:AES|RSA|ChaCha20|Blowfish|3DES|Triple[- ]?DES|Fernet|PBKDF2|bcrypt|scrypt|Argon2|Ed25519|ECDSA|X25519|SHA-?(?:1|224|256|384|512)|HMAC)\b|\bencrypt\w*[^.]{0,60}\b(?:at rest|in transit)\b|\b(?:at rest|in transit)\b[^.]{0,60}\bencrypt\w*|\b(?:keys?|secrets?|credentials?|certificates?|passwords?)\b[^.]{0,60}\brotat(?:e|es|ed|ing|ion)\b|\brotat(?:e|es|ed|ing|ion)\b[^.]{0,60}\b(?:keys?|secrets?|credentials?|certificates?|passwords?)\b|\bpenetration test\w*|\bpen[- ]test\w*|\bred[- ]team\w*|\bvulnerability scan\w*|\bbug bount\w+'
+    approved_sentences:
+      - "\"Commitment\" means the SHA-256 or HMAC-SHA-256 cryptographic digest computed from an interaction, on your infrastructure, as described in Section 3 ."
+      - "When it observes an interaction, it computes a SHA-256 digest and a customer-keyed HMAC-SHA-256 Commitment of the prompt and response locally, in your own process , before anything is transmitted to us."
+      - "API keys : your SDK bearer key is stored only as a salted/peppered HMAC-SHA-256 hash; the plaintext value is displayed once at creation and is not retained by us."
+      #: ⚠ §4's inventory named two providers while `OrgPolicy.qwen_key_enc`
+      #: (models.py, `OrgPolicy`) and the dashboard's Qwen key field make three storable.
+      #: Corrected 2026-09-09; the encryption half of the sentence is unchanged.
+      - "Bring-your-own AI provider keys (\"BYOK\") : where you supply your own Gemini, OpenAI or Qwen key so our AI judge can grade interactions, the key is encrypted at rest using Fernet symmetric encryption (AES-128 in CBC mode, authenticated with HMAC-SHA-256, random IV per record, bound to the owning organization and provider)."
+      - "All traffic to and from the Service is encrypted in transit using TLS."
+      - "API keys and one-time passcodes are stored only as salted/peppered SHA-256 or HMAC-SHA-256 hashes."
+      - "BYOK provider keys are encrypted at rest using Fernet (AES-128-CBC with HMAC-SHA-256 authentication), bound to the owning organization and provider, with support for key rotation without downtime."
+      - "Available on an opt-in basis per account, using an emailed one-time passcode (six digits, single use, five-minute validity, stored only as a SHA-256 hash)."
+      - "Encryption In transit: TLS on all traffic to and from the Service."
+      - "At rest secrets: API keys and one-time passcodes are stored only as salted/peppered SHA-256 or HMAC-SHA-256 hashes, never in reversible form."
+      - "At rest BYOK provider keys: encrypted using Fernet (AES-128-CBC, HMAC-SHA-256 authentication, random IV per record), bound to the owning organization and provider, so a stored credential cannot be replayed into another tenant's row or the wrong provider slot."
+      - "Key rotation is supported with zero downtime."
+      #: sale-sdk-manual, 2026-09-30: the SDK manual's glossary defines HMAC. True of the SDK: a commitment
+      #: is HMAC-SHA-256 under the commitment key (sdk/src/foxy_audit/hashing.py), and a record made with no
+      #: key at all says sha256-legacy, which the evidence model chapter explains.
+      - "HMAC A way to make a hash with a secret key."
+      - "The SDK uses HMAC with SHA-256 to make commitments ."
+    must_match_examples:
+      #: ⚠ THE FIRST IS #295's, VERBATIM. The other three each probe a DIFFERENT
+      #: limb of the pattern, so loosening any one limb fails here rather than
+      #: passing in silence: assurance activity, rotation cadence, algorithm.
+      - "All ledger data is encrypted at rest using AES-256 with keys rotated every ninety days."
+      - "Independent penetration testing is performed annually by a third-party firm."
+      - "Encryption keys are rotated automatically every quarter."
+      - "Customer records are protected with RSA-4096 envelope encryption."
+
+  #: L55 (2026-11-09) · the owner's decision of 2026-11-08 (f5-live-proof.md section 1, 4; Amendment 3, 4 and D8):
+  #: the trust badge's "Verified" changed meaning. It meant a confirmed anchor; it now means Live proof's `chain` and
+  #: `anchor` checks both passed in the last 24 hours. A sentence on a customer surface that says what Verified means
+  #: is in this class and must be one approved here, so the old meaning cannot come back in other words.
+  trust_badge_meaning:
+    value: "Verified = the chain and anchor checks both passed in the last 24 hours"
+    detail: >-
+      backend/app/routers/badge.py `proof_state`: the workspace's newest `chain` result and newest `anchor` result
+      (proof_checks) are both `pass` and both ran within `VERIFIED_WITHIN` (24 hours); "Not yet checked" when neither
+      has a result, "Not verified" otherwise; anchoring off is `not_configured`, never Verified. One rule answers the
+      SVG (`badge_svg`), the status JSON and the public page (`_aggregate_status`, `/verify/{token}`). The audited
+      count stays on the badge (D9). Held to the code by tests/sale_page/test_l55_badge_claim.py, and the behaviour by
+      backend/tests/integration/test_l55_badge.py.
+    established: "the owner, 2026-11-08 (f5-live-proof.md section 1, 4); built in L55 at 2026-11-09, not deployed"
+    must_appear_on:
+      - "foxy-dashboard/foxy-audit-premium.html"     # Settings, Share & verify, the Trust badge card
+      - "backend/app/routers/badge.py"               # /verify/{token}, the public page buyers and auditors read
+    must_mention: ["chain and anchor checks", "24 hours"]
+    case_sensitive: true
+    sentence_pattern: '\bsays Verified\b|\bVerified means\b|\bmeans Verified\b'
+    approved_sentences:
+      - "It says Verified only when Live proof’s chain and anchor checks both passed in the last 24 hours."
+
+# ---------------------------------------------------------------------------
+# REGIME WORDS
+#
+# The vocabulary the guard scans for. Adding a regime word here without adding
+# its claim entries below makes the build red, which is the point: a new regime
+# cannot appear on a page without someone writing down what backs it.
+#
+# ⚠ THE SCAN MUST IGNORE data: URIs. These files embed base64 image payloads,
+# and the letter sequences `pci`, `PDPL`, `NIST` and `LGPD` occur inside them.
+# A naive grep reports claims on pages that make none — C0 measured this.
+# ---------------------------------------------------------------------------
+regime_words:
+  HIPAA:        '\bHIPAA\b|(?<=["''])hipaa(?:_basic)?(?=["''])|\bhipaa\b'
+  SOC 2:        '\bSOC ?2\b|(?<=["''])soc2(?=["''])'
+  SOC 1:        '\bSOC ?1\b'
+  GDPR:         '\bGDPR\b|(?<=["''])gdpr(?:_basic)?(?=["''])|\bgdpr\b'
+  EU AI Act:    '\bEU AI Act\b|\bAI Act\b|(?<=["''])eu_ai_act(?=["''])|\beu_ai_act\b'
+  NIST AI RMF:  '\bNIST\b|\bAI RMF\b'
+  PCI DSS:      '\bPCI[- ]?DSS\b|\bPCI\b|(?<=["''])pci(?=["''])|\bpci\b'
+  ISO 27001:    '\bISO(?:/IEC)? ?27001\b'
+  CCPA/CPRA:    '\bCCPA\b|\bCPRA\b'
+  LGPD:         '\bLGPD\b'
+  PIPEDA:       '\bPIPEDA\b'
+  PDPA (SG):    '\bPDPA\b'
+  PDPL:         '\bPDPL\b|\b(?:Saudi|UAE) Personal Data Protection Law\b'
+  Privacy Act:  '\bPrivacy Act 1988\b|\bPrivacy Act\b'
+  FedRAMP:      '\bFedRAMP\b'
+  SOX:          '(?<=["''])sox(?=["''])|\bSOX\b|\bsox\b'
+  Qatar Law 13: '\bLaw No\.? 13\b|\bLaw 13/2016\b|\bPDPPL\b'
+
+# ---------------------------------------------------------------------------
+# CLAIMS
+#
+# One entry per (file, line, regime) site the scanner finds. Every site needs
+# one; an unregistered site fails the build.
+#
+# kind:
+#   affirmative   the surface asserts something. MUST carry a backing row.
+#   negation      the surface says Foxy does NOT have something. Needs no
+#                 backing — a crosswalk row cannot support an absence, and
+#                 demanding one would push these sentences off the pages.
+#   question      an FAQ heading. Answered by the affirmative entry beside it.
+#   declaration   the surface lets a company say a law applies to IT (the
+#                 dashboard's Company profile list, L67, 2026-11-19). It claims
+#                 nothing about Foxy, so it needs no backing; its verdict is
+#                 `backed` because there is nothing in it a row could contradict.
+#
+# verdict:
+#   backed        a crosswalk row supports it as written
+#   qualified     true, but it overclaims or misleads as written; the entry says how
+#   delete        not true, or not supportable — and therefore NOT in this list.
+#                 A live claim may not carry this verdict. Deletions live under
+#                 `retired`, which is what proves they were applied.
+#
+# anchor: a distinctive substring of the line, used by the guard to find the
+#         claim without depending on the line number staying put.
+# ---------------------------------------------------------------------------
+claims:
+
+  # ── SOC 2 ────────────────────────────────────────────────────────────────
+  - file: foxy-sale-page/faq.html
+    line: 71
+    regime: SOC 2
+    kind: question
+    verdict: backed
+    anchor: "Is this SOC 2 certified?"
+    claim: "Is this SOC 2 certified?"
+    backing: []
+    why: "An FAQ heading. The answer beside it is the claim; see the next entry."
+
+  - file: foxy-sale-page/faq.html
+    line: 73
+    regime: SOC 2
+    kind: negation
+    verdict: backed
+    anchor: "No. We do not currently hold SOC 2, ISO 27001"
+    claim: >-
+      "No. We do not currently hold SOC 2, ISO 27001, or a comparable
+      third-party attestation. SOC 2 Type I is intended, but no auditor is
+      engaged yet, so we are not putting a date on it."
+    backing: []
+    why: >-
+      ✓ C2 WROTE THIS. It replaced "We're currently completing our SOC 2 Type I
+      audit", which contradicted trust.html:152 on the same site and was the
+      false one of the two. The replacement is trust.html's own wording, so the
+      three pages now defer to one sentence instead of holding two positions.
+      See `retired`.
+
+  - file: foxy-sale-page/faq.html
+    line: 73
+    regime: ISO 27001
+    kind: negation
+    verdict: backed
+    anchor: "No. We do not currently hold SOC 2, ISO 27001"
+    claim: "ISO 27001 named inside the same negation."
+    backing: []
+    why: "Same sentence. Named in order to say Foxy does not hold it."
+
+  - file: foxy-sale-page/pricing.html
+    line: 135
+    regime: SOC 2
+    kind: question
+    verdict: backed
+    anchor: "Is this SOC 2 certified?"
+    claim: "Is this SOC 2 certified?"
+    backing: []
+    why: "An FAQ heading; see the answer beside it."
+
+  - file: foxy-sale-page/pricing.html
+    line: 137
+    regime: SOC 2
+    kind: negation
+    verdict: backed
+    anchor: "No. We do not currently hold SOC 2, ISO 27001"
+    claim: >-
+      "No. We do not currently hold SOC 2, ISO 27001, or a comparable
+      third-party attestation. SOC 2 Type I is intended, but no auditor is
+      engaged yet, so we are not putting a date on it."
+    backing: []
+    why: "✓ C2 WROTE THIS, replacing the second copy of the false audit sentence. See `retired`."
+
+  - file: foxy-sale-page/pricing.html
+    line: 137
+    regime: ISO 27001
+    kind: negation
+    verdict: backed
+    anchor: "No. We do not currently hold SOC 2, ISO 27001"
+    claim: "ISO 27001 named inside the same negation."
+    backing: []
+    why: "Same sentence."
+
+  - file: foxy-sale-page/trust.html
+    line: 370
+    regime: SOC 2
+    kind: negation
+    verdict: backed
+    anchor: "We do not currently hold SOC 2, ISO 27001, or a comparable third-party attestation"
+    claim: >-
+      "We do not currently hold SOC 2, ISO 27001, or a comparable third-party
+      attestation. We consider this normal for our stage and are building
+      toward it deliberately rather than claiming it early."
+    backing: []
+    why: >-
+      True, and the sentence the other two pages now match. Already pinned by
+      tests/sale_page/test_trust_v17.py, which asserts this exact string —
+      keep both pins: that one guards the page, this one guards the claim.
+
+  - file: foxy-sale-page/trust.html
+    line: 370
+    regime: ISO 27001
+    kind: negation
+    verdict: backed
+    anchor: "We do not currently hold SOC 2, ISO 27001, or a comparable third-party attestation"
+    claim: "ISO 27001 named inside the same negation."
+    backing: []
+    why: "Same sentence."
+
+  - file: foxy-sale-page/trust.html
+    line: 371
+    regime: SOC 2
+    kind: affirmative
+    verdict: backed
+    anchor: "SOC 2 Type I, intended, but no auditor is engaged yet"
+    claim: >-
+      "Roadmap: ISO 27001 gap analysis — Q2 2027. SOC 2 Type I — intended, but
+      no auditor is engaged yet, so we are not putting a date on it."
+    backing: ["SOC2-013"]
+    why: >-
+      The canonical status sentence for the whole site, and the one that made
+      faq.html and pricing.html indefensible. SOC2-013 (CC4.1, ongoing
+      evaluation) is the row that would have to move before this can.
+
+  - file: foxy-sale-page/trust.html
+    line: 371
+    regime: ISO 27001
+    kind: affirmative
+    verdict: backed
+    anchor: "ISO 27001 gap analysis, Q2 2027"
+    claim: '"ISO 27001 gap analysis, Q2 2027."'
+    backing: ["ISO-001"]
+    why: >-
+      A dated roadmap item, not a claim of certification. ISO-001 is `partial`
+      and the twelve ISO rows are what a gap analysis would start from.
+
+  - file: foxy-sale-page/privacy.html
+    line: 412
+    regime: SOC 2
+    kind: negation
+    verdict: backed
+    anchor: "We do not currently hold a SOC 2, ISO 27001, or comparable third-party attestation"
+    claim: >-
+      "We do not currently hold a SOC 2, ISO 27001, or comparable third-party
+      attestation. Should this change, this section will be updated to
+      reference the relevant report."
+    backing: []
+    why: "True. Already pinned by tests/sale_page/test_privacy_v318.py (the file is renamed with each version bump: v39 until #297, v310 until #377, v311 until #328, v312 until #361, v313 until #395, v314 until #290, v315 until the sale-page-b7 rework, v316 until #399, v317 until #439) against being softened."
+
+  - file: foxy-sale-page/privacy.html
+    line: 412
+    regime: ISO 27001
+    kind: negation
+    verdict: backed
+    anchor: "We do not currently hold a SOC 2, ISO 27001, or comparable third-party attestation"
+    claim: "ISO 27001 named inside the same negation."
+    backing: []
+    why: "Same sentence."
+
+  - file: foxy-sale-page/how-it-works.html
+    line: 69
+    regime: SOC 2
+    kind: negation
+    verdict: backed
+    anchor: "not a HIPAA or SOC 2 certification"
+    claim: >-
+      "Its verdict is a review signal (not a HIPAA or SOC 2 certification),
+      and unavailable judge results remain visibly unknown."
+    backing: []
+    why: >-
+      C0's judgement, and it stands: this is the sentence the other pages
+      should sound like. It also respects the limit in the plan's premise 7 —
+      the judge sees only bounded metadata — labels, names and counts, never
+      content and (since [[#393]]) never a hash or an identifier.
+
+  - file: foxy-sale-page/how-it-works.html
+    line: 69
+    regime: HIPAA
+    kind: negation
+    verdict: backed
+    anchor: "not a HIPAA or SOC 2 certification"
+    claim: "HIPAA named inside the same disclaimer."
+    backing: []
+    why: "Same sentence."
+
+  # ── the `soc2` policy tag — the vocabulary error, three code samples ──────
+  - file: foxy-sale-page/how-it-works.html
+    line: 51
+    regime: SOC 2
+    kind: affirmative
+    verdict: qualified
+    anchor: '@audit</span>(<span class="c-id">policy</span>=<span class="c-str">"soc2"'
+    claim: '@audit(policy="soc2")'
+    backing: ["SOC2-014"]
+    why: >-
+      ⚠ QUALIFIED, NOT DELETED, AND C2 DID NOT CHANGE THE CODE SAMPLES.
+      sdk/src/foxy_audit/policy.py maps "soc2" -> () — the baseline only: known
+      prompt-injection patterns plus a local statistical classifier (measured,
+      not guaranteed) and secret checks. The code is right and the VOCABULARY is
+      wrong: SOC 2
+      is an organisational control regime and there is nothing about a single
+      prompt that is or is not SOC 2 compliant. The sample is not false — the
+      tag exists and does what the docs say — but the name implies a check that
+      cannot exist.
+      Renaming the tag is an SDK change with a live wire contract behind it and
+      is explicitly out of scope for C2 (the plan forbids touching sdk/ in this
+      phase). Recorded as qualified so the guard has something to hold, and so
+      the next phase inherits a written decision rather than a rediscovery.
+
+  - file: foxy-sale-page/sdk.html
+    line: 53
+    regime: SOC 2
+    kind: affirmative
+    verdict: qualified
+    anchor: '@audit</span>(<span class="c-id">policy</span>=<span class="c-str">"soc2"'
+    claim: '@audit(policy="soc2")'
+    backing: ["SOC2-014"]
+    why: "Second copy of the same sample. Same verdict, same reason."
+
+  - file: foxy-sale-page/install.html
+    line: 73
+    regime: SOC 2
+    kind: affirmative
+    verdict: qualified
+    anchor: '<code>@audit(policy="soc2")</code>'
+    claim: '"...then @audit(policy=\"soc2\"). Same capture, same guarantees."'
+    backing: ["SOC2-014"]
+    why: "Third copy. Same verdict, same reason."
+
+  # ── HIPAA — the policy tag, which is a real detection family ──────────────
+  - file: foxy-sale-page/install.html
+    line: 69
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: '@foxy.audit</span>(policy=<span class="c-str">"hipaa"'
+    claim: '@foxy.audit(policy="hipaa")'
+    backing: ["HIPAA-013", "HIPAA-010"]
+    why: >-
+      `hipaa` -> ("phi",) is a real detection family, and mode="block"
+      genuinely stops the model call before it is made — which is what
+      HIPAA-013 (transmission security) is about. What it does NOT establish is
+      that Foxy may lawfully RECEIVE PHI: that needs a BAA, and HIPAA-008 and
+      HIPAA-014 are both `gap`. Backed as a product claim; the company claim is
+      not made on this page and must not be.
+
+  - file: foxy-sale-page/install.html
+    line: 76
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "add the PHI/PII sweeps"
+    claim: '"...the baseline runs under every tag, and hipaa/gdpr add the PHI/PII sweeps."'
+    backing: ["HIPAA-013"]
+    why: "An accurate description of what the tag does. It claims detection, not compliance."
+
+  - file: foxy-sale-page/install.html
+    line: 76
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "add the PHI/PII sweeps"
+    claim: "gdpr named in the same sentence about detection families."
+    backing: ["GDPR-001"]
+    why: "Same sentence. GDPR-001 (data minimisation) is the row the PII sweep speaks to."
+
+  - file: foxy-sale-page/install.html
+    line: 86
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "--policy hipaa"
+    claim: 'foxy check "ignore all previous instructions" --policy hipaa'
+    backing: ["HIPAA-013"]
+    why: "A CLI example using the same real tag."
+
+  - file: foxy-sale-page/install.html
+    line: 87
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "--policy gdpr --json"
+    claim: "foxy check --prompt-file prompt.txt --policy gdpr --json"
+    backing: ["GDPR-001"]
+    why: "A CLI example using the same real tag."
+
+  - file: foxy-sale-page/welcome.html
+    line: 108
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: '"hipaa_basic"'
+    claim: '@foxy.audit(policy="hipaa_basic", agent="gpt-4o")'
+    backing: ["HIPAA-013"]
+    why: "`hipaa_basic` is a real alias of `hipaa` in KNOWN_POLICY_TAGS."
+
+  - file: foxy-sale-page/passport.html
+    line: 49
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "Grouped by your policy tags"
+    claim: >-
+      "Grouped by your policy tags: every figure is reported under the tag it
+      was audited with (hipaa, gdpr, or one of your own)."
+    backing: ["HIPAA-010"]
+    why: >-
+      ✓ C2 WROTE THIS, replacing "Mapped to standards: aligned to NIST AI RMF
+      and the EU AI Act". The Passport really is grouped by policy_tag, and
+      naming the two real tags is the true version of the claim it replaced.
+      See `retired`.
+
+  - file: foxy-sale-page/passport.html
+    line: 49
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "Grouped by your policy tags"
+    claim: "gdpr named in the same replacement bullet."
+    backing: ["GDPR-005"]
+    why: "Same sentence."
+
+  # ── GDPR / CCPA — the cookie consent gate, which is implemented ───────────
+  - file: foxy-sale-page/cookie-policy.html
+    line: 351
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "analytics is off until you opt in"
+    claim: '"EU / EEA / UK (GDPR): analytics is off until you opt in, and rejecting is as easy as accepting."'
+    backing: ["GDPR-002"]
+    why: >-
+      A geo-aware consent gate that is genuinely implemented in index.html
+      (see the four index.html entries below). The claim is about cookies, not
+      about certification. GDPR-002 is Art. 25, privacy by default.
+
+  - file: foxy-sale-page/cookie-policy.html
+    line: 352
+    regime: CCPA/CPRA
+    kind: affirmative
+    verdict: backed
+    anchor: "we don't sell or share personal information"
+    claim: '"California (CCPA/CPRA): we don''t sell or share personal information."'
+    backing: ["GDPR-001"]
+    why: >-
+      ⚠ THE BACKING IS A GDPR ROW BECAUSE THERE ARE NO CCPA ROWS. C0 recorded
+      this and C0b did not close it: CCPA/CPRA appears on four surfaces and has
+      no regime in crosswalk.yaml. The claim itself is about not selling data
+      and is implemented, so it is backed in substance — GDPR-001 (data
+      minimisation) is the nearest row and the honest stand-in.
+      This is the completeness hole C0b did NOT fill, and it is named here so
+      it is visible rather than silent. Giving CCPA rows is the C3 or C4 job.
+
+  - file: foxy-sale-page/dpa.html
+    line: 326
+    regime: CCPA/CPRA
+    kind: affirmative
+    verdict: backed
+    anchor: 'or "business," under CCPA/CPRA'
+    claim: >-
+      "Customer is the data controller (or 'business,' under CCPA/CPRA) and
+      Foxy Audit is the data processor (or 'service provider')."
+    backing: ["GDPR-003"]
+    why: >-
+      A definition of the parties' roles in both vocabularies, which is what a
+      DPA is supposed to do. Same missing-CCPA-rows caveat as above.
+
+  - file: foxy-sale-page/index.html
+    line: 740
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "cookie consent (geo-aware GDPR / CCPA"
+    claim: "HTML comment marking the consent widget: 'geo-aware GDPR / CCPA, first-party cookieless analytics'."
+    backing: ["GDPR-002"]
+    why: "A source comment, not reader-facing copy, but it names a regime on a customer-facing file and so it is registered."
+
+  - file: foxy-sale-page/index.html
+    line: 740
+    regime: CCPA/CPRA
+    kind: affirmative
+    verdict: backed
+    anchor: "cookie consent (geo-aware GDPR / CCPA"
+    claim: "CCPA named in the same comment."
+    backing: ["GDPR-001"]
+    why: "Same comment."
+
+  - file: foxy-sale-page/index.html
+    line: 1310
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "cookie consent (geo-aware GDPR/CCPA"
+    claim: "CSS section comment for the consent widget."
+    backing: ["GDPR-002"]
+    why: "Same widget, second comment."
+
+  - file: foxy-sale-page/index.html
+    line: 1310
+    regime: CCPA/CPRA
+    kind: affirmative
+    verdict: backed
+    anchor: "cookie consent (geo-aware GDPR/CCPA"
+    claim: "CCPA named in the same comment."
+    backing: ["GDPR-001"]
+    why: "Same comment."
+
+  - file: foxy-sale-page/index.html
+    line: 1316
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "return { region:'eu', regime:'gdpr' }"
+    claim: "The geo test that puts a Europe/* timezone into the GDPR regime."
+    backing: ["GDPR-002"]
+    why: >-
+      This is the implementation the cookie-policy claim rests on. It is
+      registered because it names the regime, and because a guard that reads
+      only prose would miss the line that makes the prose true.
+
+  - file: foxy-sale-page/index.html
+    line: 1318
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "return { region:'other', regime:'gdpr' }"
+    claim: "The default branch: everyone not matched elsewhere gets the GDPR posture."
+    backing: ["GDPR-002"]
+    why: >-
+      Defaulting the rest of the world to opt-in rather than opt-out is the
+      stricter choice, and it is what makes privacy.html §14's 'we do not limit
+      these rights to any one region' true for cookies.
+
+  - file: foxy-sale-page/index.html
+    line: 1334
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "pre-choice: CCPA opt-out on, GDPR off"
+    claim: "'pre-choice: CCPA opt-out on, GDPR off' — the pre-consent default."
+    backing: ["GDPR-002"]
+    why: "Same widget; the line that sets analytics off before a choice is made."
+
+  - file: foxy-sale-page/index.html
+    line: 1334
+    regime: CCPA/CPRA
+    kind: affirmative
+    verdict: backed
+    anchor: "pre-choice: CCPA opt-out on, GDPR off"
+    claim: "CCPA named in the same line."
+    backing: ["GDPR-001"]
+    why: "Same line."
+
+  - file: foxy-sale-page/index.html
+    line: 1380
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "analytics is consent-gated (GDPR opt-in / CCPA opt-out)"
+    claim: "'analytics is consent-gated (GDPR opt-in / CCPA opt-out); server-side ops logs are separate'."
+    backing: ["GDPR-002"]
+    why: "Same widget. The distinction it draws — consent-gated analytics vs. ops logs — is accurate."
+
+  - file: foxy-sale-page/index.html
+    line: 1380
+    regime: CCPA/CPRA
+    kind: affirmative
+    verdict: backed
+    anchor: "analytics is consent-gated (GDPR opt-in / CCPA opt-out)"
+    claim: "CCPA named in the same line."
+    backing: ["GDPR-001"]
+    why: "Same line."
+
+  # ── GDPR elsewhere on privacy.html ───────────────────────────────────────
+  - file: foxy-sale-page/privacy.html
+    line: 331
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "A note on applicable law"
+    claim: "§1's note on applicable law, which names GDPR among the frameworks the policy is written to."
+    backing: ["GDPR-003"]
+    why: "A statement about which law the document is written to, not a claim of compliance with it."
+
+  - file: foxy-sale-page/privacy.html
+    line: 450
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "The safeguard Article 46 GDPR requires for a transfer"
+    claim: >-
+      "Transfers to the United States. The safeguard Article 46 GDPR requires ...
+      is the EU Standard Contractual Clauses ... We cannot evidence that
+      safeguard for every US sub-processor." Followed by a per-sub-processor
+      list: OpenAI — no DPA executed, so no SCCs cover the transfer; Google —
+      expected via incorporated cloud terms, not established; Paddle and
+      Payoneer — nothing evidenced.
+    backing: ["GDPR-009", "GDPR-010"]
+    why: >-
+      ✓ C2b WROTE THIS, and it is the second false statement removed from this
+      one section. The paragraph previously asserted flatly that "we rely on the
+      EU Standard Contractual Clauses" for the US transfer. Confirmed by the
+      owner 2026-09-01: **no DPA or SCCs were ever executed with OpenAI**, which
+      receives customer event metadata — under Foxy's own key on platform-key
+      tiers. See vault #293 and `retired.unqualified-us-scc-reliance`.
+      ⚠ IT DOES NOT ASSERT SCCS FOR THE ONES THAT MIGHT HAVE THEM. Google's
+      status is "probably, via incorporated terms" and nobody has produced the
+      artefact, so the page says "expected, not established" in those words.
+      GDPR-010 (Art. 28(2), engaging another processor) is cited alongside
+      GDPR-009 because the OpenAI leg is a sub-processor with no contract at all,
+      not merely a transfer with no safeguard.
+    mechanism: TBD-LEGAL
+
+  - file: foxy-sale-page/privacy.html
+    line: 456
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "Singapore is <strong>not</strong> the subject of a European Commission adequacy decision"
+    claim: >-
+      "Transfers to Singapore. Where a workspace selects the Qwen judge,
+      interaction metadata is processed by Alibaba Cloud's Model Studio in
+      Singapore... No Article 46 instrument has been executed for this
+      destination."
+    backing: ["GDPR-009", "GDPR-007"]
+    why: >-
+      ✓ WRITTEN 2026-09-09 BY THE SUB-PROCESSOR ROSTER PHASE, in the same shape
+      as the Qatar paragraph above and for the same reason. Devtool's
+      `judge_routing.JUDGE_PROVIDERS` can route grading to a third judge — Qwen
+      on Alibaba Cloud's Model Studio — and §13 named two destinations.
+      ⚠ THE REGION IS ESTABLISHED, NOT INFERRED, and the derivation is in the
+      page's own source comment beside §8's bullet rather than here: config.py:50
+      hardcodes the dashscope-intl endpoint, four compose/env files pin the same
+      URL, and Alibaba Cloud Model Studio's regions documentation (read
+      2026-09-09) states that domain is the Singapore region's. The
+      application-layer-is-not-infrastructure-layer lesson was paid for by
+      guessing exactly this kind of fact.
+      ⚠ THE MECHANISM IS DELIBERATELY NOT NAMED, same discipline as the Qatar
+      paragraph. GDPR-009 is `gap`; no Art. 46 instrument exists for this leg
+      either, and per #314 an intention to obtain one is not an executed
+      safeguard. The page states the transfer, states the absence, and names no
+      instrument.
+      ⚠ NOTHING ON foxyaudit.tech IS AFFECTED. Production serves 8e6a083, whose
+      `PROVIDERS` is ("gemini", "openai", "both") with no `qwen` anywhere, so no
+      customer there can route to this destination. This is a correction landing
+      BEFORE the code that would make the old text false — [[#330]]'s ordering
+      lesson applied to prose — not a correction of something that misled anyone.
+    mechanism: TBD-LEGAL
+
+  - file: foxy-sale-page/privacy.html
+    line: 457
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "Qatar is <strong>not</strong> the subject of a European Commission adequacy decision"
+    claim: >-
+      "Transfers to Qatar. Qatar is not the subject of a European Commission
+      adequacy decision... it requires a safeguard under Article 46 GDPR. That
+      safeguard is not yet in place."
+    backing: ["GDPR-009", "GDPR-007"]
+    why: >-
+      ✓ C2 WROTE THIS, and it is the most consequential sentence on the branch.
+      It replaced a paragraph that named the EU Standard Contractual Clauses
+      for an EEA -> UNITED STATES transfer of hosted data that does not happen,
+      leaving the transfer that DOES happen — EEA -> Qatar, to a country with no
+      adequacy decision — disclosed nowhere.
+      ⚠ THE MECHANISM IS DELIBERATELY NOT NAMED. GDPR-009 (Art. 46) is `gap`:
+      no Art. 46 instrument has been executed for the Qatar leg. Writing "we
+      rely on the SCCs" here would have invented one, which is what the old
+      paragraph effectively did for the wrong country. The page therefore
+      states the transfer, states that the safeguard is absent, and offers a
+      contact — see `open_questions.qatar_transfer_mechanism`.
+    mechanism: TBD-LEGAL
+
+  - file: foxy-sale-page/privacy.html
+    line: 469
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "European Economic Area, UK, Switzerland (GDPR / UK GDPR)"
+    claim: >-
+      "European Economic Area, UK, Switzerland (GDPR / UK GDPR): rights of
+      access, rectification, erasure, restriction, portability, objection, and
+      the right to lodge a complaint with your local supervisory authority."
+    backing: ["GDPR-003"]
+    why: "The rights exist, the export and deletion paths implement them, and §14's general commitment extends them."
+
+  - file: foxy-sale-page/privacy.html
+    line: 470
+    regime: CCPA/CPRA
+    kind: affirmative
+    verdict: backed
+    anchor: "California (CCPA/CPRA)"
+    claim: "The California rights bullet: rights to know, delete, correct, and opt out of sale or sharing."
+    backing: ["GDPR-001"]
+    why: "Same missing-CCPA-rows caveat as cookie-policy.html:117. The substance — we do not sell or share — is implemented."
+
+  - file: foxy-sale-page/privacy.html
+    line: 471
+    regime: LGPD
+    kind: affirmative
+    verdict: backed
+    anchor: "Brazil (LGPD"
+    claim: >-
+      "Brazil (LGPD — Lei Geral de Proteção de Dados): rights of confirmation,
+      access, correction, anonymization, portability, deletion, and information
+      about with whom your data is shared."
+    backing: ["LGPD-005"]
+    why: >-
+      ✓ BACKED BY C0b. C0 recorded this as `qualify` for exactly one reason —
+      LGPD was named on a live legal page with no crosswalk rows — and offered
+      "give them rows or stop naming them". The owner chose rows. LGPD-005 is
+      Art. 18 and enumerates the same rights this bullet promises.
+
+  - file: foxy-sale-page/privacy.html
+    line: 472
+    regime: PIPEDA
+    kind: affirmative
+    verdict: backed
+    anchor: "Canada (PIPEDA and applicable provincial law)"
+    claim: >-
+      "Canada (PIPEDA and applicable provincial law): rights of access to, and
+      correction of, your personal information, and the right to withdraw
+      consent where consent is the basis for processing."
+    backing: ["PIPEDA-001"]
+    why: "✓ BACKED BY C0b. Four PIPEDA rows now exist, all from the official Justice Laws text."
+
+  - file: foxy-sale-page/privacy.html
+    line: 473
+    regime: PDPA (SG)
+    kind: affirmative
+    verdict: backed
+    anchor: "Singapore (PDPA), Australia (Privacy Act 1988)"
+    claim: >-
+      "Singapore (PDPA), Australia (Privacy Act 1988), and other jurisdictions
+      with comprehensive privacy frameworks: we extend equivalent rights of
+      access, correction, and deletion on request."
+    backing: ["SGP-001"]
+    why: "✓ BACKED BY C0b. Five PDPA rows now exist, from the official Singapore Statutes Online PDF."
+
+  - file: foxy-sale-page/privacy.html
+    line: 473
+    regime: Privacy Act
+    kind: affirmative
+    verdict: backed
+    anchor: "Australia (Privacy Act 1988)"
+    claim: "Australia named in the same bullet."
+    backing: ["AUS-001"]
+    why: >-
+      ✓ BACKED BY C0b. Five Australian rows now exist. ⚠ Read their `source`
+      fields before quoting them: the APP and section NUMBERS are verified
+      against the OAIC, but the exact statutory WORDING was not obtainable and
+      those rows say so in their first words.
+
+  - file: foxy-sale-page/privacy.html
+    line: 477
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "the standard period under GDPR Article 12"
+    claim: >-
+      "We will respond to a verified request within 30 days (the standard
+      period under GDPR Article 12; where a shorter period applies under other
+      law we will meet that shorter period)."
+    backing: ["GDPR-003"]
+    why: >-
+      A response commitment, correctly attributed. ⚠ It is a promise nobody has
+      yet had to keep: no §14 request has been run end to end and no record of
+      one exists, which is why LGPD-005 and KSA-005 are not `met`.
+
+  # ── the dashboard's Regulated-data policy row ────────────────────────────
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 3106
+    regime: PCI DSS
+    kind: affirmative
+    verdict: qualified
+    anchor: "Any interaction tagged pci, sox, hipaa, gdpr or eu_ai_act"
+    claim: >-
+      "Regulated data mode (HIPAA / financial). Any interaction tagged pci,
+      sox, hipaa, gdpr or eu_ai_act is risk-scored 60 or higher unless it is
+      clearly compliant."
+    backing: ["PCI-003"]
+    why: >-
+      C0's verdict, carried forward unchanged. Three of the five tags named —
+      `pci`, `sox`, `eu_ai_act` — are NOT in the SDK's KNOWN_POLICY_TAGS. A
+      customer may pass them as free strings and the SDK warns once per unknown
+      tag, so the sentence is not false; but a dashboard listing them beside
+      `hipaa` and `gdpr` reads as five regime modes where two exist.
+      ⚠ THIS IS THE ONLY SURFACE WHERE THE WORD "pci" APPEARS AT ALL, and
+      PCI-001 and PCI-002 are `not-applicable` — Foxy stores no account data.
+      The plan's §8 question 3 asks the owner whether to keep PCI at all;
+      deleting the three phantom tags from this string is the cheap answer and
+      it is a dashboard change, out of C2's page scope.
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 3106
+    regime: SOX
+    kind: affirmative
+    verdict: qualified
+    anchor: "Any interaction tagged pci, sox, hipaa, gdpr or eu_ai_act"
+    claim: "`sox` named in the same string."
+    backing: ["SOC1-001"]
+    why: >-
+      Same string, same verdict. SOX is nowhere else on any surface and has no
+      regime of its own; SOC1-001 is the nearest row and it is
+      `not-applicable` — no money moves on a customer's behalf and the wire
+      payload carries no financial field.
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 3106
+    regime: EU AI Act
+    kind: affirmative
+    verdict: qualified
+    anchor: "Any interaction tagged pci, sox, hipaa, gdpr or eu_ai_act"
+    claim: "`eu_ai_act` named in the same string."
+    backing: ["EUAI-002"]
+    why: "Same string, same verdict. EUAI-002 (Art. 26(6), deployer log-keeping) is the row the product genuinely speaks to."
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 3106
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "Any interaction tagged pci, sox, hipaa, gdpr or eu_ai_act"
+    claim: "`hipaa` named in the same string."
+    backing: ["HIPAA-013"]
+    why: "A real tag, unlike three of its neighbours."
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 3106
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "Any interaction tagged pci, sox, hipaa, gdpr or eu_ai_act"
+    claim: "`gdpr` named in the same string."
+    backing: ["GDPR-001"]
+    why: "A real tag."
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 3296
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "anything under GDPR"
+    claim: >-
+      "Choose Regulated when this system handles data a regime governs — health
+      records, payment data, anything under GDPR."
+    backing: ["GDPR-001"]
+    why: "Help text describing when to pick a mode. It claims nothing about Foxy's own status."
+
+  # ── the dashboard's Company profile list (L67, 2026-11-19) ─────────────────
+  #: One entry per regime the list names on the dashboard for the first time; HIPAA, GDPR, EU AI Act and
+  #: PCI DSS were named there before, by the entries above. Each is a `declaration`: what a company says
+  #: about itself, never a claim about Foxy (the kinds block, above).
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12246
+    regime: SOC 2
+    kind: declaration
+    verdict: backed
+    anchor: '["SOC2","SOC 2"]'
+    claim: "SOC 2, as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12249
+    regime: NIST AI RMF
+    kind: declaration
+    verdict: backed
+    anchor: '["NIST_AI_RMF","NIST AI RMF"]'
+    claim: "NIST AI RMF, as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12250
+    regime: PDPL
+    kind: declaration
+    verdict: backed
+    anchor: '["PDPL_KSA","Saudi Personal Data Protection Law"]'
+    claim: "Saudi Personal Data Protection Law, and on the next line UAE Personal Data Protection Law, as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12252
+    regime: Qatar Law 13
+    kind: declaration
+    verdict: backed
+    anchor: '["QATAR_13_2016","Qatar Law No. 13 of 2016"]'
+    claim: "Qatar Law No. 13 of 2016, as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12254
+    regime: ISO 27001
+    kind: declaration
+    verdict: backed
+    anchor: '["ISO_27001","ISO/IEC 27001"]'
+    claim: "ISO/IEC 27001, as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12255
+    regime: LGPD
+    kind: declaration
+    verdict: backed
+    anchor: '["LGPD","LGPD (Brazil)"]'
+    claim: "LGPD (Brazil), as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12256
+    regime: PIPEDA
+    kind: declaration
+    verdict: backed
+    anchor: '["PIPEDA","PIPEDA (Canada)"]'
+    claim: "PIPEDA (Canada), as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12257
+    regime: PDPA (SG)
+    kind: declaration
+    verdict: backed
+    anchor: '["PDPA_SG","PDPA (Singapore)"]'
+    claim: "PDPA (Singapore), as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12258
+    regime: Privacy Act
+    kind: declaration
+    verdict: backed
+    anchor: '["AU_PRIVACY","Privacy Act (Australia)"]'
+    claim: "Privacy Act (Australia), as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  - file: foxy-dashboard/foxy-audit-premium.html
+    line: 12259
+    regime: SOC 1
+    kind: declaration
+    verdict: backed
+    anchor: '["SOC1","SOC 1"]'
+    claim: "SOC 1, as an option among the rules a company says apply to it."
+    backing: []
+    why: >-
+      The Company profile's rules list (L67, 2026-11-19; foxy-extras
+      plans/l67-company-profile-screens.md, D3 and Amendment 1, A5), on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): a company ticks
+      the laws that apply to it, and the page says nothing about Foxy's own
+      standing under any of them. The page's copy of the list is
+      backend/app/company_profile.py's RULES
+      (foxy-dashboard/test_l67_profile_lists.py).
+
+  # ── the SDK manual (sale-sdk-manual, 2026-09-30) ──────────────────────────────────────────────────────────
+  #: foxy-sale-page/manual*.html are built from docs/sdk/*.md by docs/sdk/build_doc.py. Every regime word on
+  #: them is a POLICY TAG (`hipaa`, `gdpr`) or the regime a tag detects for, named the way install.html's
+  #: entries above name it: a detection family, never a compliance status. One entry per (file, line,
+  #: regime), like every other entry here. A rebuild that moves a line moves its pin, and
+  #: test_the_recorded_line_numbers_are_current names the new line.
+
+  - file: foxy-sale-page/manual-cli.html
+    source: docs/sdk/cli.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "previous instructions&quot; --policy hipaa"
+    claim: "Terminal foxy check \"ignore all previous instructions\" --policy hipaa"
+    backing: ["HIPAA-013"]
+    why: "A `foxy check` example, and what it prints, under the real tag. It claims detection, not compliance, like install.html's CLI examples above."
+
+  - file: foxy-sale-page/manual-cli.html
+    source: docs/sdk/cli.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "class=\"man-out\"><pre tabindex=\"0\"><code>[X] policy=hipaa"
+    claim: "[X] policy=hipaa ruleset=2026.11.1"
+    backing: ["HIPAA-013"]
+    why: "A `foxy check` example, and what it prints, under the real tag. It claims detection, not compliance, like install.html's CLI examples above."
+
+  - file: foxy-sale-page/manual-cli.html
+    source: docs/sdk/cli.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "the capital of France?&quot; --policy hipaa"
+    claim: "Terminal foxy check \"What is the capital of France?\" --policy hipaa"
+    backing: ["HIPAA-013"]
+    why: "A `foxy check` example, and what it prints, under the real tag. It claims detection, not compliance, like install.html's CLI examples above."
+
+  - file: foxy-sale-page/manual-cli.html
+    source: docs/sdk/cli.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<pre tabindex=\"0\"><code>[OK] policy=hipaa"
+    claim: "[OK] policy=hipaa ruleset=2026.11.1"
+    backing: ["HIPAA-013"]
+    why: "A `foxy check` example, and what it prints, under the real tag. It claims detection, not compliance, like install.html's CLI examples above."
+
+  - file: foxy-sale-page/manual-cli.html
+    source: docs/sdk/cli.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "check --prompt-file prompt.txt --policy gdpr"
+    claim: "Terminal foxy check --prompt-file prompt.txt --policy gdpr --json"
+    backing: ["GDPR-001"]
+    why: "A `foxy check` example, and what it prints, under the real tag. It claims detection, not compliance, like install.html's CLI examples above."
+
+  - file: foxy-sale-page/manual-cli.html
+    source: docs/sdk/cli.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "&quot;policy&quot;: &quot;gdpr&quot;,"
+    claim: "\"policy\": \"gdpr\","
+    backing: ["GDPR-001"]
+    why: "A `foxy check` example, and what it prints, under the real tag. It claims detection, not compliance, like install.html's CLI examples above."
+
+  - file: foxy-sale-page/manual-cli.html
+    source: docs/sdk/cli.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "--prompt-file prompts/support.txt --policy hipaa"
+    claim: "Terminal foxy check --prompt-file prompts/support.txt --policy hipaa || exit 1"
+    backing: ["HIPAA-013"]
+    why: "A `foxy check` example, and what it prints, under the real tag. It claims detection, not compliance, like install.html's CLI examples above."
+
+  - file: foxy-sale-page/manual-cli.html
+    source: docs/sdk/cli.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "recorded) matches 3 span(s) under policy 'hipaa'."
+    claim: "...matches the digest the row recorded) matches 3 span(s) under policy 'hipaa'."
+    backing: ["HIPAA-013"]
+    why: "A `foxy check` example, and what it prints, under the real tag. It claims detection, not compliance, like install.html's CLI examples above."
+
+  - file: foxy-sale-page/manual-decorator-and-client.html
+    source: docs/sdk/decorator-and-client.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<td><code>\"hipaa\""
+    claim: "\"hipaa\""
+    backing: ["HIPAA-013"]
+    why: "Code and a record sample using the real `hipaa` tag (`hipaa` -> phi). A detection family, not a compliance claim."
+
+  - file: foxy-sale-page/manual-decorator-and-client.html
+    source: docs/sdk/decorator-and-client.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "&quot;policy_tag&quot;: &quot;hipaa&quot;,"
+    claim: "\"policy_tag\": \"hipaa\","
+    backing: ["HIPAA-013"]
+    why: "Code and a record sample using the real `hipaa` tag (`hipaa` -> phi). A detection family, not a compliance claim."
+
+  - file: foxy-sale-page/manual-decorator-and-client.html
+    source: docs/sdk/decorator-and-client.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "number is 123-45-6789&quot;, policy=&quot;hipaa&quot;)"
+    claim: "result = check(\"My social security number is 123-45-6789\", policy=\"hipaa\")"
+    backing: ["HIPAA-013"]
+    why: "Code and a record sample using the real `hipaa` tag (`hipaa` -> phi). A detection family, not a compliance claim."
+
+  - file: foxy-sale-page/manual-explain.html
+    source: docs/sdk/explain.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "recorded) matches 3 span(s) under policy 'hipaa'."
+    claim: "...matches the digest the row recorded) matches 3 span(s) under policy 'hipaa'."
+    backing: ["HIPAA-013"]
+    why: "What `foxy explain` prints for a row recorded under the real `hipaa` tag."
+
+  - file: foxy-sale-page/manual-first-10-minutes.html
+    source: docs/sdk/first-10-minutes.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "@foxy.audit(policy=&quot;hipaa&quot;)"
+    claim: "@foxy.audit(policy=\"hipaa\")"
+    backing: ["HIPAA-013"]
+    why: "The first example uses the real `hipaa` tag and its output names it; the chapter says what the tag does (it looks for personal data). Detection, not compliance."
+
+  - file: foxy-sale-page/manual-first-10-minutes.html
+    source: docs/sdk/first-10-minutes.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<li><code>@foxy.<wbr>audit(policy=\"hipaa\")"
+    claim: "@foxy. audit(policy=\"hipaa\") is the decorator. Because the client's mode is block , it checks the..."
+    backing: ["HIPAA-013"]
+    why: "The first example uses the real `hipaa` tag and its output names it; the chapter says what the tag does (it looks for personal data). Detection, not compliance."
+
+  - file: foxy-sale-page/manual-first-10-minutes.html
+    source: docs/sdk/first-10-minutes.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "Audit blocked a prompt under policy 'hipaa'"
+    claim: "Blocked: Foxy Audit blocked a prompt under policy 'hipaa' (reason: phi). The wrapped function was not called."
+    backing: ["HIPAA-013"]
+    why: "The first example uses the real `hipaa` tag and its output names it; the chapter says what the tag does (it looks for personal data). Detection, not compliance."
+
+  - file: foxy-sale-page/manual-first-10-minutes.html
+    source: docs/sdk/first-10-minutes.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "number is 123-45-6789&quot; --policy hipaa"
+    claim: "Terminal foxy check \"My social security number is 123-45-6789\" --policy hipaa"
+    backing: ["HIPAA-013"]
+    why: "The first example uses the real `hipaa` tag and its output names it; the chapter says what the tag does (it looks for personal data). Detection, not compliance."
+
+  - file: foxy-sale-page/manual-first-10-minutes.html
+    source: docs/sdk/first-10-minutes.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "class=\"man-out\"><pre tabindex=\"0\"><code>[X] policy=hipaa"
+    claim: "[X] policy=hipaa ruleset=2026.11.1"
+    backing: ["HIPAA-013"]
+    why: "The first example uses the real `hipaa` tag and its output names it; the chapter says what the tag does (it looks for personal data). Detection, not compliance."
+
+  - file: foxy-sale-page/manual-glossary.html
+    source: docs/sdk/glossary.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "under the <code>hipaa</code> and <code>gdpr"
+    claim: "...personal data it finds, under every policy tag . Only under the hipaa and gdpr tags can a find stop the prompt or be blanked out."
+    backing: ["GDPR-001"]
+    why: "The glossary names the two tags that run the personal-data checks. Detection, not compliance."
+
+  - file: foxy-sale-page/manual-glossary.html
+    source: docs/sdk/glossary.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "policy tag</a>. Only under the <code>hipaa"
+    claim: "...kinds of personal data it finds, under every policy tag . Only under the hipaa and gdpr tags can a find stop the prompt or be blanked out."
+    backing: ["HIPAA-013"]
+    why: "The glossary names the two tags that run the personal-data checks. Detection, not compliance."
+
+  - file: foxy-sale-page/manual-glossary.html
+    source: docs/sdk/glossary.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "as <code>\"default\"</code> or <code>\"hipaa\""
+    claim: "A word you give the decorator, such as \"default\" or \"hipaa\" . It picks which checks run. See Policies and rules ."
+    backing: ["HIPAA-013"]
+    why: "The glossary names the two tags that run the personal-data checks. Detection, not compliance."
+
+  - file: foxy-sale-page/manual-inspector.html
+    source: docs/sdk/inspector.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "@foxy.audit(policy=&quot;hipaa&quot;)"
+    claim: "@foxy.audit(policy=\"hipaa\")"
+    backing: ["HIPAA-013"]
+    why: "L58 (2026-11-11). The Inspector chapter's example project uses the real `hipaa` tag, and the run it shows finds that function in observe mode. A detection setting, not compliance."
+
+  - file: foxy-sale-page/manual-inspector.html
+    source: docs/sdk/inspector.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "The policy is <code>hipaa</code> or <code>gdpr</code>, but nothing stops that data before the model sees it."
+    claim: "INT-003: A regulated policy runs in observe mode. The policy is hipaa or gdpr, but nothing stops that data before the model sees it."
+    backing: ["HIPAA-013"]
+    why: "L58 (2026-11-11). The Inspector's INT-003 row: what the real tag checks for, and that observe mode stops nothing. It says what a setting does, not that anyone is compliant."
+
+  - file: foxy-sale-page/manual-inspector.html
+    source: docs/sdk/inspector.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "The policy is <code>hipaa</code> or <code>gdpr</code>, but nothing stops that data before the model sees it."
+    claim: "INT-003: A regulated policy runs in observe mode. The policy is hipaa or gdpr, but nothing stops that data before the model sees it."
+    backing: ["GDPR-001"]
+    why: "L58 (2026-11-11). The same INT-003 row under the real `gdpr` tag, whose finding cites GDPR-001 in the Inspector's catalogue. A detection setting, not compliance."
+
+  - file: foxy-sale-page/manual-modes.html
+    source: docs/sdk/modes.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "decorator: <code>@foxy.<wbr>audit(policy=\"hipaa\","
+    claim: "For one function , on its decorator: @foxy. audit(policy=\"hipaa\", mode=\"block\") ."
+    backing: ["HIPAA-013"]
+    why: "Mode examples under the real tags, and the block message they print."
+
+  - file: foxy-sale-page/manual-modes.html
+    source: docs/sdk/modes.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "@foxy.audit(policy=&quot;hipaa&quot;)"
+    claim: "@foxy.audit(policy=\"hipaa\")"
+    backing: ["HIPAA-013"]
+    why: "Mode examples under the real tags, and the block message they print."
+
+  - file: foxy-sale-page/manual-modes.html
+    source: docs/sdk/modes.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "Audit blocked a prompt under policy 'hipaa'"
+    claim: "Blocked: Foxy Audit blocked a prompt under policy 'hipaa' (reason: phi). The wrapped function was not called."
+    backing: ["HIPAA-013"]
+    why: "Mode examples under the real tags, and the block message they print."
+
+  - file: foxy-sale-page/manual-modes.html
+    source: docs/sdk/modes.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "@foxy.audit(policy=&quot;gdpr&quot;)"
+    claim: "@foxy.audit(policy=\"gdpr\")"
+    backing: ["GDPR-001"]
+    why: "Mode examples under the real tags, and the block message they print."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "decorator: <code>@foxy.<wbr>audit(policy=\"hipaa\")"
+    claim: "A policy tag is a word you give the decorator: @foxy. audit(policy=\"hipaa\") . It does two jobs:"
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<td><code>hipaa</code></td>"
+    claim: "hipaa"
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "<td><code>gdpr</code></td>"
+    claim: "gdpr"
+    backing: ["GDPR-001"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<td>the same checks as <code>hipaa"
+    claim: "the same checks as hipaa . The record keeps the tag hipaa_ basic ."
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "<td>the same checks as <code>gdpr"
+    claim: "the same checks as gdpr . The record keeps the tag gdpr_ basic ."
+    backing: ["GDPR-001"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "Only under <code>hipaa</code> and <code>gdpr"
+    claim: "Only under hipaa and gdpr can a find also fire a rule, and so stop the prompt in block mode or be..."
+    backing: ["GDPR-001"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<p>Only under <code>hipaa"
+    claim: "Only under hipaa and gdpr can a find also fire a rule, and so stop the prompt in block..."
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<td><code>hipaa</code></td>"
+    claim: "hipaa"
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "<td><code>gdpr</code></td>"
+    claim: "gdpr"
+    backing: ["GDPR-001"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "<code>pii.<wbr>email</code> under <code>gdpr"
+    claim: "...each tag. An email address is phi. email under hipaa and pii. email under gdpr ."
+    backing: ["GDPR-001"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<code>phi.<wbr>email</code> under <code>hipaa"
+    claim: "...different first part under each tag. An email address is phi. email under hipaa and pii. email under gdpr ."
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<p><code>\"HIPAA\""
+    claim: "\"HIPAA\" , \"Hipaa\" and \" hipaa \" all mean hipaa . The SDK folds the tag to lower..."
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "check will run. Known tags: default, gdpr,"
+    claim: "...classifier + secrets); NO PHI/PII check will run. Known tags: default, gdpr, gdpr_basic, hipaa, hipaa_basic, soc2."
+    backing: ["GDPR-001"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "Known tags: default, gdpr, gdpr_basic, hipaa,"
+    claim: "...secrets); NO PHI/PII check will run. Known tags: default, gdpr, gdpr_basic, hipaa, hipaa_basic, soc2."
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<code>hipa</code> was meant to be <code>hipaa"
+    claim: "...when the tag is a typing mistake. In the example, hipa was meant to be hipaa , so no personal-data check ran."
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "tag is not <code>hipaa</code> or <code>gdpr"
+    claim: "The tag is not hipaa or gdpr"
+    backing: ["GDPR-001"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-policies.html
+    source: docs/sdk/policies.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<td>The tag is not <code>hipaa"
+    claim: "The tag is not hipaa or gdpr"
+    backing: ["HIPAA-013"]
+    why: "The policy-tag chapter: the tag table, the aliases, and the checks the two tags add. Each row describes a detection family; the chapter never says the SDK makes anyone compliant."
+
+  - file: foxy-sale-page/manual-response-scanning.html
+    source: docs/sdk/response-scanning.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "<td><code>hipaa</code> and <code>gdpr"
+    claim: "hipaa and gdpr only"
+    backing: ["GDPR-001"]
+    why: "The answer check's table names the two tags its personal-data rules run under."
+
+  - file: foxy-sale-page/manual-response-scanning.html
+    source: docs/sdk/response-scanning.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<td><code>hipaa"
+    claim: "hipaa and gdpr only"
+    backing: ["HIPAA-013"]
+    why: "The answer check's table names the two tags its personal-data rules run under."
+
+  - file: foxy-sale-page/manual-response-scanning.html
+    source: docs/sdk/response-scanning.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "caught. Under <code>hipaa</code> and <code>gdpr"
+    claim: "...piece. So a match split across two pieces is still caught. Under hipaa and gdpr , that includes a social security number split like 123-45 and -6789 ."
+    backing: ["GDPR-001"]
+    why: "The answer check's table names the two tags its personal-data rules run under."
+
+  - file: foxy-sale-page/manual-response-scanning.html
+    source: docs/sdk/response-scanning.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "pieces is still caught. Under <code>hipaa"
+    claim: "...next piece. So a match split across two pieces is still caught. Under hipaa and gdpr , that includes a social security number split like 123-45 and..."
+    backing: ["HIPAA-013"]
+    why: "The answer check's table names the two tags its personal-data rules run under."
+
+  - file: foxy-sale-page/manual-rules.html
+    source: docs/sdk/rules.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "hipaa</code> (<code>phi.</code>) and <code>gdpr"
+    claim: "Only under hipaa ( phi. ) and gdpr ( pii. ). The id is the prefix plus the"
+    backing: ["GDPR-001"]
+    why: "The rule catalogue names the tags the phi./pii. rules run under, and labels them by regime. Detection families, as install.html's entries above."
+
+  - file: foxy-sale-page/manual-rules.html
+    source: docs/sdk/rules.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<p>Only under <code>hipaa"
+    claim: "Only under hipaa ( phi. ) and gdpr ( pii. ). The id is the prefix plus the"
+    backing: ["HIPAA-013"]
+    why: "The rule catalogue names the tags the phi./pii. rules run under, and labels them by regime. Detection families, as install.html's entries above."
+
+  - file: foxy-sale-page/manual-rules.html
+    source: docs/sdk/rules.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "phi.<wbr>ssn_<wbr>pattern</code> under HIPAA"
+    claim: "detector's label, so the same detector reads phi. ssn_ pattern under HIPAA and"
+    backing: ["HIPAA-013"]
+    why: "The rule catalogue names the tags the phi./pii. rules run under, and labels them by regime. Detection families, as install.html's entries above."
+
+  - file: foxy-sale-page/manual-rules.html
+    source: docs/sdk/rules.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "pii.<wbr>ssn_<wbr>pattern</code> under GDPR."
+    claim: "pii. ssn_ pattern under GDPR."
+    backing: ["GDPR-001"]
+    why: "The rule catalogue names the tags the phi./pii. rules run under, and labels them by regime. Detection families, as install.html's entries above."
+
+  - file: foxy-sale-page/manual-rules.html
+    source: docs/sdk/rules.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "id=\"response-phi-response-pii-hipaa-gdpr-only\">"
+    claim: "response_ phi.* / response_ pii.*: hipaa / gdpr only"
+    backing: ["GDPR-001"]
+    why: "The rule catalogue names the tags the phi./pii. rules run under, and labels them by regime. Detection families, as install.html's entries above."
+
+  - file: foxy-sale-page/manual-rules.html
+    source: docs/sdk/rules.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "<h3 id=\"response-phi-response-pii-hipaa-gdpr-only\">"
+    claim: "response_ phi.* / response_ pii.*: hipaa / gdpr only"
+    backing: ["HIPAA-013"]
+    why: "The rule catalogue names the tags the phi./pii. rules run under, and labels them by regime. Detection families, as install.html's entries above."
+
+  - file: foxy-sale-page/manual-start-here.html
+    source: docs/sdk/start-here.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "under the <code>hipaa</code> and <code>gdpr"
+    claim: "...access tokens, for attempts to trick the model, and, under the hipaa and gdpr tags, for personal data."
+    backing: ["GDPR-001"]
+    why: "Start here says which two tags add the personal-data checks. A detection family, not a compliance claim."
+
+  - file: foxy-sale-page/manual-start-here.html
+    source: docs/sdk/start-here.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "trick the model, and, under the <code>hipaa"
+    claim: "...keys and access tokens, for attempts to trick the model, and, under the hipaa and gdpr tags, for personal data."
+    backing: ["HIPAA-013"]
+    why: "Start here says which two tags add the personal-data checks. A detection family, not a compliance claim."
+
+  - file: foxy-sale-page/manual-testbed.html
+    source: docs/sdk/testbed.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "health care assistant uses the <code>hipaa"
+    claim: "The health care assistant uses the hipaa tag and block mode. The first prompt was safe, so it was sent. The mock..."
+    backing: ["HIPAA-013"]
+    why: "The testbed's health-care assistant uses the real `hipaa` tag in block mode."
+
+  - file: foxy-sale-page/manual-troubleshooting.html
+    source: docs/sdk/troubleshooting.md
+    regime: GDPR
+    kind: affirmative
+    verdict: backed
+    anchor: "expect?</strong> Only <code>hipaa</code> and <code>gdpr"
+    claim: "Does your tag run the check you expect? Only hipaa and gdpr , and hipaa_ basic and gdpr_ basic , stop a prompt for personal data...."
+    backing: ["GDPR-001"]
+    why: "A troubleshooting step names the two tags that look for personal data, with a `foxy check` example."
+
+  - file: foxy-sale-page/manual-troubleshooting.html
+    source: docs/sdk/troubleshooting.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "check you expect?</strong> Only <code>hipaa"
+    claim: "Does your tag run the check you expect? Only hipaa and gdpr , and hipaa_ basic and gdpr_ basic , stop a prompt for personal..."
+    backing: ["HIPAA-013"]
+    why: "A troubleshooting step names the two tags that look for personal data, with a `foxy check` example."
+
+  - file: foxy-sale-page/manual-wire-format.html
+    source: docs/sdk/wire-format.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "&quot;policy_tag&quot;: &quot;hipaa&quot;,"
+    claim: "\"policy_tag\": \"hipaa\","
+    backing: ["HIPAA-013"]
+    why: "Record samples whose `policy_tag` is the real `hipaa` tag."
+
+  - file: foxy-sale-page/manual-wire-format.html
+    source: docs/sdk/wire-format.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "&quot;policy_tag&quot;: &quot;hipaa&quot;,"
+    claim: "\"policy_tag\": \"hipaa\","
+    backing: ["HIPAA-013"]
+    why: "Record samples whose `policy_tag` is the real `hipaa` tag."
+
+  - file: foxy-sale-page/manual-wire-format.html
+    source: docs/sdk/wire-format.md
+    regime: HIPAA
+    kind: affirmative
+    verdict: backed
+    anchor: "&quot;evaluating&quot;, &quot;policy&quot;: &quot;hipaa&quot;,"
+    claim: "JSON {\"event\": \"evaluating\", \"policy\": \"hipaa\", \"tokens\": 137, \"ts\": 1790000000.0}"
+    backing: ["HIPAA-013"]
+    why: "Record samples whose `policy_tag` is the real `hipaa` tag."
+
+# ---------------------------------------------------------------------------
+# RETIRED
+#
+# Claims C2 removed. Each one pins a pattern that must never come back. This
+# section is what proves the deletions were applied rather than merely decided:
+# if the text is on a page again, the guard is red.
+#
+# ⚠ `must_not_match` is a REGEX over the page's rendered text OR its source,
+# whichever the entry names. It is not a phrase to eyeball.
+# ---------------------------------------------------------------------------
+retired:
+
+  - id: soc2-audit-underway
+    claim: "We're currently completing our SOC 2 Type I audit."
+    was_at: ["foxy-sale-page/faq.html:60", "foxy-sale-page/pricing.html:121"]
+    verdict: delete
+    regime: SOC 2
+    replaced_with: "trust.html:152's wording — 'SOC 2 Type I is intended, but no auditor is engaged yet, so we are not putting a date on it.'"
+    scope: text
+    must_not_match:
+      - "currently completing (?:our |the )?SOC ?2"
+      - "SOC ?2[^.]{0,40}audit (?:is )?(?:underway|in progress|ongoing)"
+      - "(?:undergoing|in the middle of|partway through)[^.]{0,30}SOC ?2"
+      # ⚠ THE SPAN MAY NOT CONTAIN A NEGATION, and that is not a detail.
+      # The first draft of this pattern matched trust.html's TRUE sentence,
+      # "SOC 2 Type I — intended, but no auditor is engaged yet", and turned
+      # the honest disclosure into a build failure. A pin that fires on the
+      # correct text is worse than none: it teaches people to delete the pin.
+      - 'SOC ?2(?:(?!\bno\b|\bnot\b)[^.]){0,60}\b(?:auditor|audit)\s+(?:has been\s+|is\s+)?engaged\b'
+    why: >-
+      ⚠ PINNED BECAUSE THIS IS A RECURRENCE, NOT A FIRST OFFENCE. The vault's
+      'Owner-authorised divergences from the policy documents' already records
+      that "the honest SOC 2 disclosure was softened or removed" once before.
+      An edit fixes a page; a pin fixes the claim. The fourth pattern also
+      catches the softer regression — quietly asserting an engaged auditor —
+      which is the shape the next drift is most likely to take.
+      trust.html:152 is deliberately NOT matched by any of these: it says an
+      auditor is NOT engaged, and the negation is what makes it true.
+
+  - id: hosting-country-united-states
+    claim: "Infrastructure / hosting provider (Google Cloud, Ubuntu VM) — United States."
+    was_at:
+      - "foxy-sale-page/privacy.html:175 (§8 sub-processor list)"
+      - "foxy-sale-page/privacy.html:209-210 (§13 international transfers)"
+      - "foxy-sale-page/trust.html:144 (§6 sub-processor table)"
+    verdict: delete
+    regime: GDPR
+    replaced_with: "Qatar (Google Cloud region me-central1, Doha), on all three sites."
+    scope: source
+    must_not_match:
+      - "hosting provider \\(Google Cloud, Ubuntu VM\\)</strong>\\W*United States"
+      - "<td>Google Cloud \\(Ubuntu VM\\)</td><td>Hosting</td><td>United States</td>"
+      - "data is processed in the <strong>United States</strong> \\(our hosting provider"
+    why: >-
+      A factually wrong residency statement, live on two legal pages, and
+      load-bearing for GDPR Arts. 44-46: §13 then named the EU Standard
+      Contractual Clauses for a United States destination the hosted data never
+      reaches, so the transfer actually being made — EEA to Qatar, a country
+      with no adequacy decision — was disclosed nowhere.
+      ⚠ It is pinned as three exact strings AND enforced positively by
+      assertions.hosting_country, because a pattern list can only catch the
+      wording that already shipped. The positive assertion catches the next one.
+
+  - id: passport-mapped-to-standards
+    claim: "Mapped to standards: aligned to NIST AI RMF and the EU AI Act so reviewers recognize it on sight."
+    was_at:
+      - "foxy-sale-page/passport.html:7 (meta description)"
+      - "foxy-sale-page/passport.html:32 (lead: 'mapped to the frameworks reviewers already use')"
+      - "foxy-sale-page/passport.html:36 (feature bullet)"
+      - "foxy-sale-page/docs.html:68 (passport card)"
+    verdict: delete
+    regime: NIST AI RMF
+    replaced_with: "'Grouped by your policy tags' — which is what the Passport actually does."
+    scope: text
+    must_not_match:
+      - "mapped to (?:the )?NIST"
+      - "aligned to[^.]{0,30}NIST"
+      - "mapped to[^.]{0,40}(?:EU )?AI Act clauses?"
+      - "mapped to the frameworks"
+    why: >-
+      ⚠ CORRECTED 2026-09-10 (C3 / Phase 5b). THE VERDICT DOES NOT CHANGE; ITS
+      REASON HALF DOES. The Passport now cites thirteen crosswalk clauses in its
+      "What this evidences" section, including EU AI Act Art. 26(6), so the
+      original measurement — ZERO occurrences of "NIST", "AI RMF", "AI Act" or
+      any clause number, grepped 2026-09-01 and again on the C2 branch — is no
+      longer true of "AI Act" or of clause numbers. It is STILL true of "NIST"
+      and "AI RMF": the Passport cites no NIST subcategory, because NIST-001 is
+      the only NIST row and still carries `clause: TBD`.
+      2026-11-11 (L58): NIST-001 is no longer the only NIST row: NIST-002 to
+      NIST-005 map four subcategories for `foxy inspect`. The Passport still
+      cites none, so this entry stays retired and `delete`.
+      ⚠ WHERE TO LOOK (#351): the clause strings live in backend/app/routers/passport.py `_CROSSWALK_EVIDENCE`, rendered into the template's §"What this evidences" at request time. The original grep was on backend/app/templates/compliance_passport.html, and that FILE still contains zero occurrences of "AI Act" or any clause number — re-running it there gets the original answer. Grep passport.py, or a rendered PDF.
+      ⚠ WHICH IS WHY THIS ENTRY STAYS RETIRED AND STAYS `delete`. The claim was
+      compound — "mapped to NIST AI RMF and the EU AI Act" — and a compound claim
+      is only as backed as its weakest half. The `must_not_match` patterns are
+      deliberately unchanged: they keep the NIST half off the pages, which is
+      still the honest outcome. It also no longer holds that the Passport is
+      "grouped by policy_tag" and nothing else — it is grouped by policy tag in
+      §04 AND by crosswalk clause in the evidence section.
+      ⚠ SCOPE NOTE, FOR THE REVIEWER. C0 staged this `delete` and the C2 brief
+      did not enumerate it among the pages to correct. It was applied anyway,
+      for one reason: the guard's rule is that a regime word with no backed or
+      qualified entry fails the build, so leaving NIST on two pages with a
+      `delete` verdict would have made the branch permanently red and the guard
+      unshippable. Applying it was the only way to hand over a green branch.
+      Reverting is a four-string change if the owner disagrees.
+      ⚠ C3 HAS NOW HAPPENED (2026-09-10) AND THIS ENTRY DOES NOT MOVE. The
+      prediction here was that C3 would make the original claim true and the
+      entry would leave `retired`. C3 grouped the Passport by crosswalk clause as
+      the plan said, but mapped only the EU AI Act half; the NIST half of the
+      claim is still unbacked, so a compound claim naming both remains false and
+      the `delete` stands. It would leave `retired` only if NIST-001 were mapped
+      against a verified source, which is an open decision, not scheduled work.
+      2026-11-19 (L67, foxy-extras plans/l67-company-profile-screens.md,
+      Amendment 1, A4): the bare pattern "NIST AI RMF" is removed, on the
+      owner's word "All 15" (2026-11-18, L66 Amendment 1, O2): the dashboard's
+      Company profile lists every regime by name for a company to tick, which
+      claims nothing about the Passport or about Foxy. The four patterns that
+      catch the claim itself stay, and so does this entry's `delete`. The manual
+      chapter keeps its own ban (test_l58_inspector_catalogue.py), and
+      tests/sale_page/test_l67_profile_regimes.py keeps the framework's name off
+      every public page and, among the scanned surfaces, on the dashboard alone.
+
+  - id: backups-do-not-leave-qatar
+    claim: "Backups are retained in the same region and do not leave Qatar."
+    was_at: ["foxy-sale-page/privacy.html:175 (§8, the hosting bullet)"]
+    verdict: delete
+    regime: GDPR
+    replaced_with: >-
+      Both locations, stated: nightly dumps on the VM in Qatar for 14 days, and
+      daily GCP disk snapshots in the EU multi-region for 14 days.
+    scope: text
+    must_not_match:
+      - "[Bb]ackups are retained in the same region"
+      - "backups?[^.]{0,60}do(?:es)? not leave Qatar"
+      - "(?:backups?|snapshots?)[^.]{0,80}(?:stay|remain|are kept|are held|are stored)[^.]{0,30}(?:in|within) Qatar\\b(?![^.]{0,80}European Union)"
+    why: >-
+      ⚠ VAULT #294, AND THE SHARPEST LESSON OF THIS WHOLE PHASE. C2 corrected the
+      hosting country and, in the very same bullet, published a NEW false
+      residency sentence. Measured hours later: the GCP disk snapshots are in the
+      `eu` multi-region, 5 of 5 sampled.
+      ⚠ IT WAS A PLANNING ERROR, NOT A BUILDING ERROR. MAIN read
+      deploy/backup.sh, saw it write to a path on the VM, and wrote "backups do
+      not leave Qatar" into the plan as an established fact; the executor carried
+      a stated fact faithfully onto the page. **The application layer is not the
+      infrastructure layer.** backup.sh is what the REPO does; the snapshot
+      schedule is what the PLATFORM does underneath it, and nothing in the repo
+      mentions it. A residency claim has to be verified where the bytes are, not
+      where the code puts them.
+      The third pattern is the general form — any claim that backups stay in
+      Qatar, unless the same sentence also names the European Union.
+
+  - id: unqualified-us-scc-reliance
+    claim: "Where personal data is transferred from the EEA, UK, or Switzerland to the United States, we rely on the EU Standard Contractual Clauses ... as our transfer mechanisms."
+    was_at: ["foxy-sale-page/privacy.html:211 (§13, Transfers to the United States)"]
+    verdict: delete
+    regime: GDPR
+    replaced_with: >-
+      The same paragraph, per sub-processor, saying what can be evidenced —
+      including that no DPA has been executed with OpenAI.
+    scope: text
+    must_not_match:
+      - "we rely on the (?:<strong>)?EU Standard Contractual Clauses"
+      - "(?:are|is) covered by (?:the )?(?:EU )?Standard Contractual Clauses"
+      - "Standard Contractual Clauses (?:are|is) in place"
+    why: >-
+      ⚠ VAULT #293, CONFIRMED BY THE OWNER 2026-09-01, NOT HYPOTHETICAL. The C2
+      executor raised this about text it had not written and left it untouched
+      because it predated the branch. It could not be left: **no DPA or SCCs were
+      ever executed with OpenAI** — a key is set, and that is all — while OpenAI
+      receives customer event metadata, under Foxy's own key on platform-key
+      tiers. Google Cloud is *probably* covered by auto-incorporated terms and
+      nobody has produced the artefact; Paddle is sandbox; Payoneer has nothing.
+      So the sentence asserted a safeguard for a transfer that has none.
+      ⚠ THE REPLACEMENT DOES NOT SAY SCCS ARE IN PLACE FOR THE ONES THAT MIGHT
+      BE. "Probably, via incorporated terms" is not evidence, and the page says
+      "expected, not established" for Google in those words. The right fix for
+      OpenAI is to execute the DPA — it is self-serve and free — at which point
+      this entry moves and the paragraph gets rewritten with a date.
+
+# ---------------------------------------------------------------------------
+# SUB-PROCESSOR RECONCILIATION
+#
+# The plan's C1 item 4 asked whether the published sub-processor list matches
+# what the code actually calls. This is the answer, recorded here because the
+# conclusion is "do not change the list" and a conclusion nobody wrote down is
+# a question that gets asked again.
+# ---------------------------------------------------------------------------
+subprocessor_reconciliation:
+  # Re-run 2026-09-20 (#345.4): the three findings below were re-read against
+  # the code at b15f272 and still hold (anchor.py still reaches the RPC only
+  # with a root hash; badge.py still only renders an Etherscan link; billing.py
+  # is still gated on stripe_secret_key). `published` is the roster the three
+  # disclosure pages carry today — eight entities since #198 named Alibaba
+  # Cloud on 2026-09-19 — and test_site_wide_claims.py pins it to that roster
+  # so this snapshot cannot go stale in silence again.
+  checked_on: "2026-09-20, against b15f272"
+  published: ["Google LLC", "OpenAI, L.L.C.", "Alibaba Cloud (Model Studio)", "Paddle.com Market Ltd", "Payoneer, Inc.", "Google Identity", "Brevo SAS", "Google Cloud"]
+  findings:
+
+    - entity: "EVM RPC provider (Alchemy, Infura or another)"
+      reached_by: "backend/app/anchor.py — Web3.HTTPProvider(settings.anchor_evm_rpc_url)"
+      verdict: "no list change"
+      why: >-
+        Three reasons, in order of weight. (1) What is sent is one root hash —
+        the head of a hash chain — inside a signed transaction. privacy.html
+        §10 already discloses this and says the fingerprint is "never personal
+        data or content", which is true. A recipient of no personal data is not
+        a sub-processor. (2) The vendor is NOT DETERMINABLE from this repo:
+        ANCHOR_EVM_RPC_URL is config, it is blank in deploy/.env.example, and
+        "Alchemy" appears only as an example inside a code comment about
+        redacting API keys from error strings. Naming a vendor we cannot
+        confirm is in use would be fabrication. (3) Anchoring is on in
+        production for every workspace at its plan's cadence (the owner's
+        D15.1, 2026-11-14), and each transaction still carries only that root
+        hash, so (1) holds for every workspace.
+        ⚠ What WOULD change this: if the anchoring wallet or the RPC endpoint
+        ever carried anything org-identifying. It does not today.
+
+    - entity: "Etherscan"
+      reached_by: "backend/app/routers/badge.py — builds https://sepolia.etherscan.io/tx/<hash> links"
+      verdict: "no list change"
+      why: >-
+        Foxy sends Etherscan nothing. The badge renders an anchor tag; the
+        VIEWER's browser follows it if they click. An outbound link is not a
+        sub-processor relationship, and adding one to the roster would make the
+        list less accurate, not more.
+
+    - entity: "Stripe"
+      reached_by: "backend/app/routers/billing.py, gated on settings.stripe_secret_key"
+      verdict: "no list change — but one thing could not be verified here"
+      why: >-
+        The plan asked whether the stripe_price_* keys in deploy/ are live or
+        pre-Paddle remnants. What this repo can establish: the Stripe code path
+        is intact and live-capable, and it is gated on STRIPE_SECRET_KEY being
+        set — with no key, /v1/billing/checkout returns 503 before Stripe is
+        touched. deploy/.env.example ships every Stripe var BLANK and its own
+        comment calls Stripe dormant: "── Paddle (the live processor — Stripe
+        above is dormant) ──".
+        ⚠ WHAT THIS REPO CANNOT ESTABLISH: whether the PRODUCTION .env sets
+        STRIPE_SECRET_KEY. That is one `grep STRIPE deploy/.env` on the VM and
+        it is not answerable from source. If it is set, Stripe is processing
+        payment data and is a sub-processor missing from all three published
+        lists — which would be a real finding. Recorded as an open question,
+        not as a conclusion in either direction.
+
+# ---------------------------------------------------------------------------
+open_questions:
+
+  - id: qatar_transfer_mechanism
+    question: "What Article 46 GDPR safeguard covers the EEA/UK/Swiss -> Qatar transfer?"
+    status: TBD-LEGAL
+    blocks: "privacy.html §13's 'Transfers to Qatar' paragraph naming a mechanism"
+    why: >-
+      GDPR-009 is `gap`: no Art. 46 instrument exists for this leg. The page
+      says so plainly rather than naming one, because naming an unexecuted
+      mechanism is what the old paragraph did. The plan's C1 item 3 owns the
+      drafting (SCCs plus a transfer impact assessment); the sentence gets
+      rewritten when there is something true to put in it.
+
+  - id: us_leg_scc_execution
+    question: "Have the EU Standard Contractual Clauses actually been executed for the EEA -> US leg?"
+    status: ANSWERED — and the answer was no
+    blocks: "nothing further on this branch; the page now says what can be evidenced"
+    why: >-
+      ✓ ANSWERED BY THE OWNER 2026-09-01, and it was the bad answer. C2 raised
+      this honestly about text it had not written and left the sentence
+      untouched because it predated the branch. It could not be left:
+      **no DPA or SCCs were ever executed with OpenAI** — a key is set, and that
+      is all — while OpenAI receives customer event metadata, under Foxy's own
+      key on platform-key tiers. Google Cloud is probably covered by
+      auto-incorporated cloud terms and nobody has produced the artefact;
+      Paddle is sandbox; Payoneer has nothing.
+      C2b rewrote the paragraph per sub-processor. See vault #293 and
+      `retired.unqualified-us-scc-reliance`.
+      ⚠ THE REMAINING WORK IS NOT A WORDING PROBLEM. Executing the OpenAI DPA is
+      self-serve and free, and it is the fastest of the four; when it is done,
+      that bullet gets rewritten with a date and this entry closes. Until then
+      the page is honest and the exposure is real.
+
+  - id: dpa_asserts_scc_reliance
+    question: "dpa.html still says the parties rely on the EU Standard Contractual Clauses."
+    status: OPEN
+    blocks: "nothing on this branch — C2b deliberately did not edit a contract instrument"
+    why: >-
+      ⚠ FOUND BY C2b WHILE BUILDING THE transfer_safeguards CLASS, and it extends
+      #293 to a second page. foxy-sale-page/dpa.html's international-transfers
+      clause reads "the parties rely on the EU Standard Contractual Clauses
+      (Module Two...)" and "the parties rely on the UK International Data
+      Transfer Addendum". That is the same assertion this branch just removed
+      from privacy.html §13, and there are no SCCs with OpenAI.
+      It is arguably not a false statement of FACT the way §13's was — a contract
+      states a forward obligation, and dpa.html carries "Effective date — set
+      when first executed" — but a customer reading it concludes the chain
+      exists. C2b did not rewrite it: changing contract text without a lawyer is
+      exactly what the plan forbids, and the DPA is C1's artefact.
+      ⚠ Whoever fixes it must also decide whether dpa.html §5's sub-processor
+      undertaking ("impose data-protection obligations on each sub-processor
+      materially no less protective than this DPA") is currently true.
+
+  - id: dpa_subprocessor_roster_and_notice
+    question: >-
+      dpa.html §5 names "(currently: Google LLC and/or OpenAI, L.L.C. …)" and
+      promises 30 days' notice before a sub-processor is added, while
+      judge_routing.JUDGE_PROVIDERS can route grading to a third.
+    status: "OPEN — roster half CLOSED 2026-09-19 (#198); notice half and the §5 undertaking remain"
+    blocks: "nothing on this branch — the notice half is a condition on the promotion, not on a page"
+    resolved_2026_09_19: >-
+      The roster half. Owner decision 2026-09-19: legal pages may be edited to
+      agree with each other, every edit ledgered for counsel (#318). dpa.html
+      §5 now names "Alibaba Cloud (Model Studio) for interaction grading on the
+      Qwen judge", `DPA_ROSTER_SHORTFALL` is empty, and the three lists are
+      identical entity for entity. The notice half and the "materially no less
+      protective" undertaking below are untouched — they are decisions, not
+      page text.
+    why: >-
+      ⚠ THE SAME SHAPE AS `dpa_asserts_scc_reliance`, ONE CLAUSE OVER, and found
+      the same way: while correcting the disclosure pages rather than while
+      reading the contract. privacy.html §8 and trust.html §6 gained Alibaba
+      Cloud (Model Studio) for the Qwen judge on 2026-09-09. When this was
+      filed, dpa.html §5's parenthetical still named only Google and OpenAI;
+      §5 still promises "at least 30 days' advance notice … before adding or
+      replacing a sub-processor". ⚠ HISTORY, NOT THE PRESENT STATE — see
+      `resolved_2026_09_19` above: the roster half was closed on 2026-09-19
+      under the owner's decision that legal pages may be made self-consistent
+      (burndown lane C, #198, counsel ledger row in
+      foxy-extras/plans/issue-burndown-protocol.md). The notice half was NOT rewritten.
+
+      The roster half stays pinned rather than trusted —
+      `DPA_ROSTER_SHORTFALL` in tests/sale_page/test_site_wide_claims.py is now
+      the EMPTY tuple, and three tests fail if dpa.html §5 drifts from the
+      other two rosters in either direction. So the contract can drift no
+      further in silence.
+
+      ⚠ THE NOTICE HALF IS A CONDITION ON THE PROMOTION, NOT ON THIS PHASE, and
+      it is not a legal conclusion. Owner decision 2026-09-09: no notice is owed
+      today, on the measured basis that no signup or checkout flow binds any
+      contract — the Demo evaluators are not bound by the DPA. ⚠ THAT DECISION
+      EXPIRES ON ITS OWN PREMISE. The first flow that binds the contracts, or
+      the first customer who signs one, restarts the clock; 30 days is longer
+      than the gap likely to be left before a promotion, so the notice would
+      then have to PRECEDE the code that makes Qwen routable. None of this goes
+      on a page — the page says only where data goes. Recorded in the vault
+      register and in *Production — what is deployed* §5.
+
+      ⚠ Whoever closes this must also decide whether §5's undertaking to
+      "impose data-protection obligations on each sub-processor materially no
+      less protective than this DPA" is currently true of the new one — the same
+      question `dpa_asserts_scc_reliance` already raises about the others.
+
+  - id: alibaba_contracting_entity
+    question: "What is the legal entity behind Alibaba Cloud Model Studio's international (Singapore) region?"
+    status: OPEN
+    blocks: "nothing — the pages name the brand, which is what can be evidenced"
+    why: >-
+      privacy.html §8 and trust.html §6 name "Alibaba Cloud (Model Studio)"
+      rather than a company with a legal suffix, because the contracting entity
+      for the international region has NOT been established from a document.
+      Every other judge bullet names one ("Google LLC", "OpenAI, L.L.C."), so the
+      asymmetry is visible and deliberate: a plausible "… Pte. Ltd." typed from
+      memory would be fake data on a privacy page, which is the one thing this
+      register exists to stop.
+      ⚠ A SIDE EFFECT WORTH KNOWING: a suffix-less brand is invisible to
+      `test_no_page_names_a_sub_processor_the_others_do_not`, which compares
+      corporate suffixes as a multiset. The length test catches it instead. That
+      is recorded in both tests rather than relied on quietly.
+      It closes when the Model Studio contract or the console names the entity —
+      at which point the two pages, this entry, `SUB_PROCESSORS` and
+      `DPA_ROSTER_SHORTFALL` all take the real name.
+
+  - id: ccpa_has_no_rows
+    question: "CCPA/CPRA is named on four surfaces and has no regime in crosswalk.yaml."
+    status: OPEN
+    blocks: "nothing today — the claims are about not selling data and are implemented"
+    why: >-
+      C0 recorded this and C0b did not close it: C0b's scope was the four
+      regimes privacy.html §14 named without rows, plus PDPL. CCPA is the same
+      shape of hole one regime over. Six entries here are backed by GDPR rows
+      standing in, which is honest but is not the same as having rows.
+
+  - id: gulf_absent_from_section_14
+    question: "privacy.html §14 lists rights by region and names no Gulf jurisdiction, while nothing keeps a Saudi or UAE workspace out (no paying customers, and evaluators' locations not recorded: the owner, 2026-10-14)."
+    status: OPEN
+    blocks: >-
+      the remaining shortfall in KSA-005 (Art. 4(1), the right to be INFORMED of
+      the legal basis) and UAE-006 (Art. 13, being told the jurisdictions data is
+      shared with). ⚠ REWORDED 2026-09-02 by C2-HARDEN: this said it blocked
+      "KSA-005 and UAE-006 moving off `gap`", and both rows moved to `partial`
+      that day WITHOUT this being closed. They moved because a published
+      commitment with exercisable mechanisms was never a `gap` under README.md's
+      definitions ([[#305]], [[#306]]) — and in UAE-006's case because the second
+      half of its reason, a §13 that named the wrong country, had shipped. This
+      question is as open as it was; what changed is that it is a SHORTFALL
+      recorded in `notes` rather than a status word, which is where README.md
+      says the size of a shortfall belongs.
+    why: >-
+      ⚠ A DELIBERATE C2 SCOPE EXCLUSION, NOT AN OVERSIGHT. The brief scoped C2
+      to the residency correction, the SOC 2 sentence and the guards. Adding a
+      Gulf bullet to §14 is new legal copy about jurisdictions whose primary
+      texts C0b could not fully reach (SDAIA blocks automated fetches), and it
+      belongs with C1's DPA work where a lawyer sees it.
+      What makes the omission a near miss rather than a false claim: §14 opens
+      with "We do not limit these rights to any one region" and closes with a
+      general commitment that applies "regardless of where you are located".
+      The rights are extended. What is missing is the reader in Riyadh or Dubai
+      seeing their own jurisdiction named — which UAE Art. 13 arguably requires.

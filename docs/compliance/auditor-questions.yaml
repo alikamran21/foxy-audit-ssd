@@ -1,0 +1,1519 @@
+# Foxy Audit — the auditor question set, and what the ledger can answer today
+#
+# Phase C3a of foxy-extras/done/compliance-program.md §4. READ
+# docs/compliance/README.md and docs/compliance/crosswalk.yaml FIRST — every
+# question here is derived from crosswalk rows, and `crosswalk_rows` on each
+# question is the derivation, not a decoration.
+#
+# ⚠ THE ONE RULE, AND IT IS NOT THE CROSSWALK'S RULE: `answerable: full` means a
+# customer could do it TODAY, unaided, and hand the output to a third party. Not
+# "the data is in the database somewhere", and not "we could write them a query".
+# If it needs a query someone would have to write for them, it is `partial` at
+# best. This file exists to be honest about the difference.
+#
+# ⚠ THE JUDGE CANNOT ASSESS MALICIOUSNESS. It sees bounded metadata — labels,
+# names and counts; since #393 not even a hash. No question
+# here is marked answerable on the basis that the judge decides intent — see
+# AQ-008, which exists to make that permanent and to stop a later reader
+# promoting a `partial` row into an intent claim.
+
+meta:
+  phase: "C3a"
+  written: "2026-09-02"                 # the facts it rests on were established 2026-09-01
+  verified_against: "4466996"        # origin/main this branch was cut from
+  c2_harden: >-
+    ⚠ C2-HARDEN (2026-09-02) touched ONE line of this file: AQ-018's `gap` text
+    stated SOC2-008's status, and SOC2-008 moved gap -> partial. No question, no
+    verdict and no coverage count changed — see AQ-018 for why the movement does
+    not change the answer. The 37/5/21/11 tally below is untouched and was not
+    recounted, because nothing that feeds it moved.
+  written_by: "executor chat, per foxy-extras/done/compliance-program.md §4 C3"
+  scope: >-
+    WHAT an auditor asks, and WHICH of those the product can answer today. It
+    builds nothing. C3b is the build phase and should be scoped from the `gap`
+    and `effort` fields here, ranked by how many crosswalk rows each question
+    unblocks.
+  legal_review: "NONE — this file is engineering research, not legal advice"
+  derivation: >-
+    Every question was derived from the rows in crosswalk.yaml (103 when C3a
+    wrote it; 110 today), working
+    outwards from the clause to the question a third party would actually ask to
+    test it. A question with no crosswalk row behind it was not written. The
+    inverse check — a partial/gap row with no question against it — is reported
+    in `coverage` below.
+
+  # ⚠ THE FREEZE CHANGES WHAT "TODAY" MEANS FOR ANY PUBLISHED PAGE.
+  # foxyaudit.tech serves the FROZEN repo. The C2 corrections to privacy.html
+  # §8/§13, trust.html and the SOC 2 sentences are on THIS repo's main
+  # (verified at 208d7d8) and are NOT live. So where a question is answered by a
+  # published page, `how` says which text is live and which is waiting, and the
+  # verdict is set against the LIVE text. See foxy-extras/done/compliance-program.md
+  # §9.3 — the merge floor is 2026-09-18 and it is a floor, not a deadline.
+  c1_sync: >-
+    ⚠ C1-SYNC (2026-09-02) re-graded this file after C1 shipped
+    docs/compliance/incident-response.md and docs/compliance/breach-register.md.
+    ONE QUESTION CHANGED: AQ-023, "no" -> "partial", and it is the one C3a named
+    as the highest-leverage gap in the file — eighteen crosswalk rows across
+    twelve regimes. Two more were checked and deliberately left alone: AQ-026
+    (the plan §5 considered the named security officer and refused to answer it
+    from the wrong file) and AQ-009 (the plan creates a FOXY-side incident
+    record; AQ-009 asks for a CUSTOMER-side disposition record on flagged
+    interactions, which is a different artefact and does not exist). AQ-021,
+    AQ-022, AQ-024 and AQ-034 are untouched because C1 shipped only its sixth
+    deliverable — the BAA, the record of processing and the DPA are still
+    unwritten. AQ-002 and AQ-035 keep their C3b wording: the verification bundle
+    is reachable in this repo and not on foxyaudit.tech, and this file grades
+    against what is live. Counts below re-derived by parsing.
+  published_pages_caveat: >-
+    Verdicts for questions answered by a sale-page document are set against what
+    is LIVE on foxyaudit.tech, which is the frozen repo. Corrected text sitting
+    on this branch does not make a customer able to hand it to an auditor today.
+
+  # ⚠ AND `full` IS ABOUT THE CUSTOMER, NOT ABOUT FOXY. Several questions below
+  # are ones the auditor asks the CUSTOMER about FOXY (a BAA, a restore test, a
+  # record of processing). Those are answerable only if Foxy hands the customer
+  # an artefact. Where none exists, the verdict is `no` regardless of how good
+  # the underlying control is.
+  two_audiences: >-
+    Questions split into two kinds and both are real. LEDGER questions ask what
+    the evidence shows (AQ-001..AQ-012). VENDOR questions ask what Foxy the
+    company can produce (AQ-013..AQ-037). A customer facing an auditor gets both
+    in the same meeting.
+
+# ---------------------------------------------------------------------------
+# THE OWNER'S OPEN QUESTION — UNANSWERED AT THE TIME OF WRITING
+#
+# MAIN asked the owner whether any REAL customer or auditor has asked for
+# something specific. NO ANSWER HAD ARRIVED when this file was written. Nothing
+# below is a real customer ask, and none is presented as one: every entry is
+# derived from a crosswalk clause.
+#
+# If an answer arrives, it OUTRANKS everything derived here — a question a real
+# buyer gated a deal on is worth more than ten inferred from a regulation. Put
+# it in the block below, never in `questions`, so provenance can never be
+# confused. The block is empty because inventing a plausible customer ask would
+# be exactly the fabrication CLAUDE.md §6 forbids.
+# ---------------------------------------------------------------------------
+from_real_requests:
+  # ⚠ THIS IS NOT A QUESTIONNAIRE, AND MUST NOT BE READ AS ONE. The owner
+  # answered on 2026-09-02, and the answer is that nothing formal has arrived.
+  # It is recorded verbatim in substance because the ABSENCE is itself the most
+  # decision-relevant thing anyone has said about this file: what prospects
+  # actually ask for is an explanation, not evidence.
+  - recorded: "2026-09-02"
+    source: "the owner, asked directly by MAIN"
+    what_was_asked: >-
+      Has any real customer, prospect or auditor asked for something specific —
+      a security questionnaire, a procurement checklist, a named control?
+    answer: >-
+      No formal security questionnaire and no procurement checklist has been
+      received. Prospects ask informally: "how is the security" and "how does
+      this work".
+    what_it_signals: >-
+      The near-term demand is EXPLAINING the model — the trust page, the docs —
+      not producing auditor evidence. That does not demote the questions below,
+      which are derived from clauses that will bind whenever a buyer does run a
+      process; it changes which of them is worth closing first.
+    what_it_does_not_license: >-
+      ⚠ NOTHING BELOW MAY BE ATTRIBUTED TO A REAL REQUEST ON THIS BASIS. Two
+      informal questions are not a question set, and expanding them into
+      specific invented asks would be exactly the fabrication CLAUDE.md §6
+      forbids. Every entry in `questions` remains clause-derived, and this block
+      still contains no customer-supplied question, because none exists.
+
+# ---------------------------------------------------------------------------
+# QUESTIONS
+#
+# answerable:
+#   full     a customer does this TODAY, unaided, and hands the output over.
+#            `how` must name the exact endpoint or field that delivers it.
+#   partial  the answer exists but is incomplete, needs a step the product does
+#            not offer, or cannot be handed to a third party as it stands.
+#   no       nothing answers it today.
+#
+# effort:    estimate of CLOSING the gap, not of answering the question.
+#   trivial  hours; no schema, no new surface, no legal input.
+#   small    days; a document, an endpoint, a UI control, a script's output.
+#   large    weeks, money, a lawyer, or an observation window nobody can compress.
+#
+# gap/effort are null only where nothing is missing.
+# ---------------------------------------------------------------------------
+questions:
+
+  # ═══════════════════════════ LEDGER QUESTIONS ════════════════════════════
+  # What the evidence shows. These are asked of the CUSTOMER, about their own
+  # AI activity, and answered from the product.
+
+  - id: AQ-001
+    question: >-
+      "Give me the complete audit record of your AI interactions for 1 July to
+      30 September, in a format I can open."
+    regimes: [HIPAA, EU_AI_ACT, PCI_DSS, ISO_27001]
+    crosswalk_rows: [HIPAA-001, HIPAA-010, EUAI-002, PCI-003, ISO-010]
+    answerable: full
+    how: >-
+      Dashboard -> Export -> "Audit logs · JSON" (or CSV) with the two date
+      pickers, which is GET /v1/logs/export?format=json&date_from=&date_to=.
+      Both bounds are inclusive of the whole `date_to` day, matching the
+      passport's semantics. The response carries `page` at the top level —
+      `page.complete`, `page.from_seq`, `page.to_seq`, `page.next`,
+      `page.note` — so a bounded page SAYS it is bounded rather than opening as
+      a complete file. The CSV carries the same notice as leading `#` lines.
+    evidence: >-
+      foxy-audit-logs.json (or .csv), one file per page, each naming the seq
+      range it holds. Content-blind by construction: 23 columns of hashes,
+      bounded labels, counts and timestamps, and no prompt or response text.
+    gap: >-
+      Completeness is stated, not proven — see AQ-003. And the export cannot be
+      narrowed to a data class or a policy tag, only to a date range: see
+      AQ-005.
+    effort: null
+
+  - id: AQ-002
+    question: >-
+      "Prove that record has not been edited since it was written — without me
+      having to take your vendor's word for it."
+    regimes: [HIPAA, PCI_DSS, ISO_27001, GDPR]
+    crosswalk_rows: [HIPAA-010, HIPAA-011, PCI-004, ISO-006, ISO-008, GDPR-005]
+    answerable: partial
+    how: >-
+      The mechanism is complete and genuinely strong. GET
+      /v1/logs/export?format=bundle returns foxy-audit-export.zip holding the
+      identical JSON body, the standalone verifier, VERIFY.txt and LICENSE.txt
+      (the verifier's use grant, so the auditor's right to run and keep the
+      tool is stated in the archive rather than assumed); the auditor
+      runs `python foxy_verify.py foxy-audit-logs.json`, which recomputes every
+      chain hash from genesis with the standard library only and zero Foxy
+      imports (backend/app/export_bundle.py, verifier/foxy_verify.py). Exit 0 =
+      intact from genesis, 1 = tampering, 2 = nothing verified, 3 = a verified
+      SEGMENT and not the whole ledger. Paged exports verify together and must
+      join at both the sequence and the hash.
+    evidence: >-
+      foxy-audit-export.zip, and the verifier's own exit code. The tool travels
+      with the evidence, so verification needs neither Foxy's servers nor Foxy's
+      cooperation.
+    gap: >-
+      ⚠ THE SURFACE GAP IS CLOSED IN THE REPO AND IS NOT LIVE YET. As written
+      here on 2026-09-02 the customer could not get the bundle from any surface:
+      `format=bundle` appeared nowhere a customer could see, the Export dropdown
+      offered passport / logs_csv / logs_json only, while the same page told the
+      reader to "Download the verification bundle from Export" and the Passport
+      told the AUDITOR to ask for `foxy-audit-export.zip` by filename. C3b added
+      the option: the dropdown now offers "Verification bundle · ZIP", the
+      Export card names the file and what is in it, and the format mapping is a
+      table rather than a ternary that resolved every unknown type to json.
+      ⚠ THE VERDICT STAYS `partial` BECAUSE OF THE FREEZE, NOT BECAUSE OF THE
+      PRODUCT: app.foxyaudit.tech serves the frozen repo, so a customer TODAY
+      still cannot click it, and `full` in this file means today. It becomes
+      `full` for the discoverability limb when this merges past the 2026-09-18
+      floor and deploys. What is left after that is real but narrower: a ledger
+      over EXPORT_PAGE_MAX rows needs one bundle plus every JSON page, and the
+      dashboard now says so on the download rather than leaving it to the file.
+    effort: trivial
+
+  - id: AQ-003
+    question: >-
+      "Prove the record is complete — that no interaction is missing from it."
+    regimes: [HIPAA, EU_AI_ACT, ISO_27001]
+    crosswalk_rows: [HIPAA-001, HIPAA-010, EUAI-002, ISO-010]
+    answerable: partial
+    how: >-
+      Two halves, and only one is provable. WITHIN the ledger: the chain is
+      sequential, so a deleted row breaks the recompute, and a paged export must
+      join at both seq and hash — a page dropped from the middle cannot pass.
+      INTO the ledger: GET /v1/coverage (backend/app/evidence_coverage.py)
+      reports per-client continuity of the SDK's durable client_id/client_seq,
+      and event_metadata carries `client_seq_gap` where the SDK observed one.
+    evidence: >-
+      The verifier's genesis-to-head result, plus the coverage report, which the
+      dashboard renders and the Passport frames in writing as "evidence about
+      the SDK reporting boundary, not a claim every model call was observed".
+    gap: >-
+      A model call made without the decorator is outside the observable
+      boundary and nothing can see it — that is a property of any host-side
+      agent, not a defect, and the product says so rather than claiming
+      otherwise. What is missing is the artefact: GET /v1/coverage is not in
+      the account export, not in the ledger export, and reachable only as a
+      dashboard view, so the honest completeness statement cannot be handed to
+      an auditor alongside the evidence it qualifies.
+    effort: small
+
+  - id: AQ-004
+    question: >-
+      "This entry is dated 12 August. Show me it existed on 12 August and was
+      not written later."
+    regimes: [HIPAA, PCI_DSS, ISO_27001]
+    crosswalk_rows: [HIPAA-011, PCI-004, ISO-008]
+    answerable: partial
+    how: >-
+      EVM anchoring, on in production for every workspace at its plan's
+      cadence, publishes a periodic root hash of the chain head to
+      a public chain via the AnchorRegistry contract. GET /v1/anchors and
+      /v1/anchors/sla; the latest receipt rides in the export's `anchor` block
+      (chain, root_hash, last_seq, tx_hash, block_number, contract); the
+      verifier confirms it offline and, with `--anchor --rpc`, against the live
+      chain.
+    evidence: >-
+      The anchor receipt in the export, the transaction on a public block
+      explorer, and the verifier's own anchor check.
+    gap: >-
+      Anchoring is on in production for every workspace at its plan's cadence
+      (daily on the free plan), but its chain is `sepolia`: a TEST network
+      (config.py:240 anchor_evm_chain). An anchor on a testnet is weaker
+      evidence of existence-at-a-time than one on mainnet: testnet state carries
+      no economic guarantee of permanence. privacy.html §10's "Public blockchain
+      anchoring" item discloses that each workspace's ledger is anchored, names
+      the Sepolia network and says anchoring is configurable to Ethereum
+      mainnet; it does not say Sepolia is a test network. What is missing is
+      mainnet actually being used, which costs money.
+    effort: large
+
+  - id: AQ-005
+    question: >-
+      "Show me every interaction that touched PHI in the quarter."
+    regimes: [HIPAA]
+    crosswalk_rows: [HIPAA-001, HIPAA-010, HIPAA-013]
+    answerable: partial
+    how: >-
+      GET /v1/logs?policy_tag=hipaa&since=&until= filters server-side and the
+      dashboard exposes it. The export carries `policy_tag` and `pii_signals` as
+      columns, so a reader can select rows in the file they were given.
+    evidence: >-
+      A filtered dashboard view, or the export plus the reader's own selection
+      over two columns.
+    gap: >-
+      THREE distinct problems, and the first is the one that matters.
+      (1) `policy_tag` is what the DEVELOPER typed in the decorator, not what
+      was detected — `policy="hipaa"` is a declaration of intent, and an
+      untagged call carrying PHI is tagged `default`. `pii_signals` is what the
+      local sweep actually found, and it is the honest column for this question.
+      (2) GET /v1/logs/export takes only a date range, so the filtered set
+      cannot be exported; the auditor filters the file by hand.
+      (3) A filtered subset is NOT independently verifiable — the verifier
+      requires contiguous seqs joined by hash, so any selection recomputes as a
+      break. Answering this in a verifiable form means shipping the whole range
+      plus a selection manifest, not a filtered chain.
+    effort: large
+
+  - id: AQ-006
+    question: >-
+      "Your system flagged this interaction. Show me why — which rule fired, and
+      what did that rule mean on the day it fired, not today?"
+    regimes: [HIPAA, SOC2, ISO_27001]
+    crosswalk_rows: [HIPAA-010, HIPAA-011, SOC2-005, ISO-006]
+    answerable: partial
+    how: >-
+      This is the reproducible-rules answer to the provability/privacy tension,
+      and it is shipped. A guarded row records `policy_rules` (the rule ids that
+      fired), `ruleset_version` and `ruleset_hash` in event_metadata — the last
+      two naming and digesting the FROZEN rule definitions that produced those
+      ids. `foxy explain --event-id … --prompt-file …`
+      (sdk/src/foxy_audit/introspect.py, cli.py) loads that row's own ruleset,
+      re-hashes it against the recorded digest, recomputes the commitment, and
+      prints the matched spans — locally, on the customer's machine, against a
+      prompt the customer already holds. It reports six could-not-run answers by
+      name (unknown_ruleset, ruleset_mismatch, ruleset_unrecorded,
+      salt_unavailable, hash_mismatch, export_unreadable) rather than guessing.
+    evidence: >-
+      The row's own rule ids and ruleset digest in the export, plus the customer
+      running `foxy explain` in front of the auditor.
+    gap: >-
+      It depends on the CUSTOMER still holding the prompt (and, for a salted
+      row, the salt sidecar) — Foxy holds neither, by design, and cannot. It is
+      documented for developers and named in no auditor-facing artefact: the
+      Compliance Passport does not mention `explain`, `ruleset_version` or
+      reproducible rules at all. The cheap half is documentation; the expensive
+      half is the sealed evidence locker that would remove the dependency on the
+      customer's own retention.
+    effort: small
+
+  - id: AQ-007
+    question: >-
+      "Your team says this ledger entry corresponds to that prompt. Prove the
+      two are actually bound together."
+    regimes: [HIPAA, ISO_27001, PCI_DSS]
+    crosswalk_rows: [HIPAA-011, ISO-006, PCI-004]
+    answerable: partial
+    how: >-
+      `python foxy_verify.py foxy-audit-logs.json --events sidecar.jsonl
+      --commitment-key <customer key>` recomputes the HMAC commitment from the
+      customer's own copy of the prompt and response and compares it to
+      `prompt_hash`/`response_hash` on the row. The salt never reaches Foxy; a
+      salted row with no salt in the sidecar is reported `unprovable`, never as
+      a pass and never as tampering.
+    evidence: >-
+      The verifier's commitment result, computed on the auditor's machine from
+      the customer's own key and content.
+    gap: >-
+      Same dependency as AQ-006 — the customer must have kept the content and
+      the sidecar. The discoverability half it shared with AQ-002 is fixed in
+      the repo by C3b (the Export dropdown now offers the bundle) and is not
+      live until the 2026-09-18 floor. What is NOT fixed, and is this row's own
+      gap, is the sidecar: neither the dashboard nor the Passport mentions
+      `--events` or says anywhere that a salted row needs the customer's own
+      copy of the salt. The tool is about to be reachable; the flag that makes
+      it answer THIS question still is not documented on any customer surface.
+    effort: small
+
+  - id: AQ-008
+    question: >-
+      "Your system marked these as breaches. Prove the interaction was actually
+      malicious."
+    regimes: [SOC2]
+    crosswalk_rows: [SOC2-005]
+    answerable: "no"
+    how: >-
+      Nothing answers this, and nothing in this product ever will. ⚠ THE JUDGE
+      SEES ONLY BOUNDED METADATA — labels, names and counts; since #393 not even
+      a hash — it has no content to read, so it cannot assess maliciousness at
+      all. What it detects is METADATA anomaly (token spikes, PII-signal labels,
+      a sequence gap, the workspace's 7-day breach rate; a repeated hash is
+      something only the ledger can see now). SOC2-005 carries this warning in the
+      crosswalk and this question exists so a later reader cannot promote that
+      `partial` into an intent claim.
+    evidence: >-
+      None. The nearest true statements are: a deterministic rule fired and can
+      be re-run (AQ-006), and the record of what happened is intact (AQ-002).
+      "We can prove WHAT happened and that it was not tampered with; intent is a
+      human call" is the honest line, and it is the one to say.
+    gap: >-
+      Structural, not a missing feature. Semantic judgement needs the content,
+      and the content exists only on the customer's machine for an instant. The
+      four candidate routes are in the vault's "Issues — provability vs privacy
+      (the core tension)" — reproducible rules (shipped, AQ-006), a sealed
+      evidence locker under the customer's key, a local classifier in the guard,
+      and matched-pair commitment. Plan §7 puts all of them out of scope, and
+      C3b must not imply otherwise on any surface.
+    effort: large
+
+  - id: AQ-009
+    question: >-
+      "Who reviewed the flagged interactions, and when did they sign off?"
+    regimes: [HIPAA, SOC2, ISO_27001, PCI_DSS]
+    crosswalk_rows: [HIPAA-001, SOC2-006, ISO-005, PCI-007]
+    answerable: "no"
+    how: >-
+      Nothing. The ledger records what happened and how it was graded; it
+      records no human disposition. Grep over models.py and routers/ for
+      acknowledge/attest/reviewed_by returns only routers/admin_alerts.py, which
+      is FOXY STAFF acknowledging Foxy's own operational alerts in the admin
+      console — not a customer, not about a customer's flagged event, and not
+      visible to a customer.
+    evidence: null
+    gap: >-
+      A customer-side disposition record: who looked at a breach row, when,
+      what they concluded, and what they did. This is one of the two holes the
+      plan already names in C3, and it is the question that turns "we have a
+      log" into "we have a process". Note the design constraint: the chain is
+      append-only and a review happens AFTER the row is sealed, so an
+      attestation is a side record referencing seq/chain_hash — it cannot be an
+      edit, and making it a new chained event type is a wire-contract change to
+      an SDK already on PyPI and in evaluators' hands.
+    effort: small
+
+  - id: AQ-010
+    question: >-
+      "Show me the administrative changes to this workspace — who changed the
+      policy, who created an API key, who removed a member."
+    regimes: [HIPAA, SOC2, ISO_27001]
+    crosswalk_rows: [HIPAA-001, SOC2-014, ISO-010]
+    answerable: full
+    how: >-
+      GET /v1/account/audit (admin only, RLS-scoped) returns the org's own
+      account-action trail newest first — actor_email, action, target, detail,
+      created_at — and the dashboard renders it. The same rows ship in the
+      `account_actions` section of GET /v1/account/export, so the record leaves
+      the building with the rest of the workspace.
+    evidence: >-
+      The account-action trail in foxy-account-export.json, or the dashboard
+      view.
+    gap: >-
+      It records the customer's own admin actions, not Foxy staff actions
+      against the workspace — those live in `admin_actions`, are purged at
+      admin_actions_retention_days (365, config.py:284) and are not exposed to
+      the customer at all. An auditor asking "did the vendor touch our data"
+      gets nothing. Note account_actions itself is NOT purged, which is the
+      right way round.
+    effort: small
+
+  - id: AQ-011
+    question: >-
+      "Which AI systems are in scope, and which one produced this evidence? Show
+      me the inventory — owner, purpose, risk tier, data classification."
+    regimes: [EU_AI_ACT, ISO_27001]
+    crosswalk_rows: [EUAI-004, EUAI-005]
+    answerable: full
+    how: >-
+      GET /v1/systems returns the org's declared AI systems with name,
+      owner_email, purpose, provider, model_name, environment,
+      data_classification, risk_tier, lifecycle_status and retired
+      (routers/systems.py). The dashboard has a Systems page for declaring and
+      retiring them; retirement is terminal and there is no DELETE, so a
+      declaration cannot be erased out from under evidence already chained
+      against it. The whole register ships in the `ai_systems` section of GET
+      /v1/account/export, and event_metadata carries `system_id` binding an
+      event to a declaration.
+    evidence: >-
+      The ai_systems section of foxy-account-export.json, and system_id on the
+      ledger rows.
+    gap: >-
+      It is a self-declared register, and nothing validates a declaration
+      against reality — `risk_tier: limited` is whatever the customer typed.
+      EU AI Act Art. 11 / Annex IV technical documentation is far more than
+      these ten fields, so the register supports that obligation without
+      discharging it (which is exactly what EUAI-004 says).
+    effort: large
+
+  - id: AQ-012
+    question: >-
+      "You are the deployer of a high-risk AI system. Show me you have kept its
+      automatically generated logs for at least six months."
+    regimes: [EU_AI_ACT]
+    crosswalk_rows: [EUAI-002, EUAI-003]
+    answerable: partial
+    how: >-
+      The per-org ledger retains event metadata for the life of the workspace —
+      no expiry job touches audit_logs (usage.maintain_partitions drops
+      traffic_events partitions; purge_admin_actions deletes admin_actions;
+      neither reaches the ledger) — and privacy.html §9 states it in writing:
+      "Records are retained for as long as your workspace remains active."
+      Exports are paged and independently verifiable.
+    evidence: >-
+      The export, the verifier, and privacy.html §9.
+    gap: >-
+      "As long as the workspace is active" is longer than six months but is not
+      a COMMITMENT TO six months: it is a description of current behaviour that
+      ends when the workspace does, and it names no minimum. A deployer who
+      cancels loses the surface that produces the export (privacy.html §9 is
+      explicit that cancelling leaves the workspace open, and deleting closes
+      access) — so the retention the clause asks for is the customer's to
+      arrange, by exporting. Nothing in the product states a floor, and nothing
+      prompts an exit export.
+    effort: small
+
+  # ═══════════════════════════ VENDOR QUESTIONS ════════════════════════════
+  # What Foxy the company can produce. The auditor asks the customer; the
+  # customer forwards. A control that is real but invisible answers none of
+  # these.
+
+  - id: AQ-013
+    question: >-
+      "Show me everything Foxy holds about this workspace — and tell me what it
+      deliberately leaves out, and why."
+    regimes: [GDPR, LGPD, PDPL_KSA, PDPL_UAE, SOC2]
+    crosswalk_rows: [GDPR-003, GDPR-011, GDPR-012, LGPD-005, KSA-005, UAE-006, SOC2-012]
+    answerable: full
+    how: >-
+      GET /v1/account/export (admin only), wired to a dashboard button
+      (foxy-audit-premium.html:4114 `data-click="downloadAccountExport"`, handled
+      at foxy-audit-premium.html:7016 `window.downloadAccountExport`; the lines
+      re-derived 2026-09-30, #432, #421 and #458, and 2026-10-07 and 2026-10-08,
+      cutover-security S1 and its rework, and 2026-10-15, issue-lanes L1 and L6,
+      and 2026-10-17 and 2026-10-19, issue-lanes L8 and its five reworks, and 2026-10-20, dark-depth and its round 2, and 2026-10-20 and 2026-10-21, issue-lanes L12 and its rework, and 2026-10-22, issue-lanes L15 and its four reworks, and 2026-10-23, issue-lanes L19 and L20, and L17 and its rework 1, and L21 and its rework 1, and 2026-10-26, issue-lanes L23 and L25, and 2026-10-27, issue-lanes L28, and 2026-10-28, issue-lanes L30 and its rework 1, and issue-lanes L33, and 2026-11-05, L49, and 2026-11-06, L51, and 2026-11-09, L55, and 2026-11-13, L62, and 2026-11-14, L63, and 2026-11-19, L67, and 2026-12-04, L85). It carries 24 of
+      the 33 org-scoped tables (those with an `org_id`) and the organization
+      row itself: org profile, users, policy, API-key metadata, invoices,
+      anchors, ai_systems, account_actions, sign-in history, known devices,
+      notifications, webhook and SSO configuration, the usage rollup, the export
+      history, billing-event metadata, human reviews, terms acceptances, Live
+      proof's results of the last 30 days (L54; L63, #670: the evidence pack holds the rest), its judge payload counts and deletion receipts (L62), its day digests (L63), its Company profile's versions (L66) and the full ledger (counted
+      from `account.EXPORT_SECTION_TABLES` and the models at 6ebc6bcf, [[#585]]; recounted for L62's two
+      tables, 2026-11-13; for L63's one, 2026-11-14; for L66's one, 2026-11-18). In
+      `export_scope`, it names `included_tables`, `excluded_tables` with a
+      reason each, and `withheld_fields` with what is held back and why. Two
+      tests walk the model registry so neither list can go stale silently.
+    evidence: >-
+      foxy-account-export.json, which describes its own boundaries in the file
+      rather than in a claim someone has to trust.
+    gap: >-
+      Deliberate and correct: credentials are never serialized (token_hash,
+      code_hash, the SSO client secret and the webhook signing key in both their
+      forms — client_secret/client_secret_key_enc, secret/signing_key_enc/
+      secret_prefix, since #419 Fernet-encrypted like the BYOK keys — and the
+      Fernet-encrypted BYOK keys),
+      and 101 surrogate/plumbing columns were unnamed when #252b measured them
+      on 2026-08-28; that count has not been taken again since three tables
+      joined the export. The statement is scoped to
+      table completeness and credential completeness, both test-enforced, with a
+      route for a subject who wants a column it does not carry. Per-SUBJECT
+      narrowing is manual — see AQ-014.
+    effort: null
+
+  - id: AQ-014
+    question: >-
+      "One of our employees has made a subject access request. Show me how your
+      processor helps us answer it inside the statutory window."
+    regimes: [GDPR, LGPD, PDPL_KSA, PDPL_UAE, PDPA_SG, AU_PRIVACY]
+    crosswalk_rows: [GDPR-003, GDPR-011, LGPD-005, KSA-005, UAE-006]
+    answerable: partial
+    how: >-
+      The workspace admin pulls GET /v1/account/export and extracts the subject's
+      rows (users, account_actions actor_email, ai_systems owner_email).
+      privacy.html §14 states access, correction, deletion and export rights with
+      a 30-day response commitment, and the mechanisms behind it are real and
+      exercisable.
+    evidence: >-
+      foxy-account-export.json plus privacy.html §14.
+    gap: >-
+      There is no per-subject filter and no DSAR workflow: the admin does the
+      extraction by hand, and nothing records that a request was received,
+      answered, or answered in time. The ledger itself is content-blind, so a
+      subject's PROMPTS are not in it — which is a strong answer to give and is
+      stated nowhere an auditor would find it.
+    effort: small
+
+  - id: AQ-015
+    question: >-
+      "Prove that our prompt and response text never reaches Foxy at all."
+    regimes: [GDPR, SOC2, HIPAA, PIPEDA, ISO_27001]
+    crosswalk_rows: [GDPR-001, GDPR-002, SOC2-003, SOC2-011, HIPAA-013, PIPEDA-001, ISO-009]
+    answerable: partial
+    how: >-
+      Three independent things a customer can point at. (1) The SDK is public on
+      PyPI (`pip foxy-audit`) and its wire payload is a closed field list a
+      customer can read and diff against what leaves their own process.
+      (2) `foxy check` evaluates a prompt locally and prints LABELS only — it
+      never echoes, logs or raises the text. (3) The backend REFUSES anything
+      else: schemas.py `_metadata_is_content_blind` validates event_metadata
+      against an 18-key allowlist and 422s the request, so content-blindness is
+      enforced at ingest, not merely intended by the client.
+    evidence: >-
+      The published SDK source, and the customer's own network capture of what
+      the process sends.
+    gap: >-
+      All three are arguments a technical reader can check; none is an artefact
+      a compliance reviewer can file. There is no one-page "what leaves your
+      process" field list with a captured example payload — even though the
+      field list already exists as a literal in schemas.py and in
+      _EXPORT_COLS. Writing it down is the cheapest credibility gain in this
+      file.
+    effort: trivial
+
+  - id: AQ-016
+    question: >-
+      "Does Foxy send anything about our interactions to OpenAI or Google, and
+      under whose contract?"
+    regimes: [HIPAA, SOC2, GDPR, PIPEDA]
+    crosswalk_rows: [HIPAA-015, SOC2-003, GDPR-010, PIPEDA-002]
+    answerable: partial
+    how: >-
+      Yes, and the honest answer has two branches. Under BYOK the customer's own
+      provider key is used and the customer contracts with the provider
+      directly. Under platform keys (judge_routing.py `platform_keys_allowed`)
+      some tiers grade on FOXY's keys, which sends event METADATA — never prompt
+      or response text — to OpenAI and Google under Foxy's account. GET
+      /v1/policies reports `gemini_key_set` / `openai_key_set` as booleans, and
+      the Passport counts ai_graded vs rules_graded vs grader_unrecorded events
+      from the record's own `graded_by`, never from a deployment setting.
+    evidence: >-
+      privacy.html §8 and §13 name Google and OpenAI as sub-processors, and §13
+      states plainly that no DPA has been executed with OpenAI and that Google's
+      clauses are expected rather than established. The Passport's grader
+      provenance counts. ⚠ That §13 text is on THIS branch and is not live.
+    gap: >-
+      No ledger field records WHICH key paid for a given grading, so a customer
+      cannot tell from their own evidence whether a specific event left on their
+      key or Foxy's — they can only infer it from a policy flag that describes
+      today. `graded_by` distinguishes ai / rules / host_enforcement / none but
+      not whose credential. Adding it affects new rows only. Underneath sits the
+      unresolved legal question of whether that metadata is identifiable, and
+      HIPAA-015's un-papered subcontractor relationship.
+    effort: small
+
+  - id: AQ-017
+    question: >-
+      "Where is our data stored, and what Article 46 safeguard covers the
+      transfer out of the EEA?"
+    regimes: [GDPR, PDPL_KSA, PDPL_UAE, QATAR_13_2016, PDPA_SG, AU_PRIVACY, LGPD]
+    crosswalk_rows: [GDPR-007, GDPR-008, GDPR-009, KSA-002, UAE-002, UAE-007, QAT-004, SGP-003, AUS-003, LGPD-003]
+    answerable: partial
+    how: >-
+      The location is now established and written down: GCP me-central1, Doha,
+      Qatar; nightly dumps on the VM (14 days); GCP daily disk snapshots in the
+      EU multi-region (14 days); judge metadata to the US. privacy.html §8 and
+      §13 on THIS branch set all of it out, including that Qatar has no adequacy
+      decision, that the Art. 46 safeguard "is not yet in place", and where each
+      US sub-processor stands.
+    evidence: >-
+      privacy.html §8 and §13 — once merged. ⚠ THE LIVE SITE STILL SAYS UNITED
+      STATES and still cites the EU SCCs for a US transfer that does not happen
+      (plan §9.1). The merge floor is 2026-09-18 and the owner has decided
+      nothing ships before it; that decision is settled and is not to be
+      re-opened.
+    gap: >-
+      Two things, one legal and one temporal. No Article 46 instrument or
+      transfer impact assessment exists for the EEA -> Qatar leg (C1
+      deliverable 3, gated on a lawyer and on budget), and the corrected pages
+      are not live, so a customer asked this question today can hand over only
+      text that is wrong. Ten crosswalk rows across seven regimes hang on this
+      one answer — it is the widest single gap in the file.
+    effort: large
+
+  - id: AQ-018
+    question: >-
+      "List your sub-processors, and show me what you assessed about each before
+      you engaged them."
+    regimes: [SOC2, PCI_DSS, ISO_27001, HIPAA]
+    crosswalk_rows: [SOC2-008, PCI-006, ISO-003, HIPAA-015, GDPR-010]
+    answerable: partial
+    how: >-
+      A roster is published on privacy.html §8 and repeated on trust.html, and
+      tests/sale_page/test_site_wide_claims.py keeps the two pages from
+      disagreeing. dpa.html commits to advance email notice to the registered
+      administrator before a sub-processor is added or replaced.
+    evidence: The published roster and the published DPA.
+    gap: >-
+      The list answers "who", not "what did you assess" — no vendor risk
+      assessment exists for any provider, which is the whole of what SOC2-008 is
+      still short of. ⚠ SOC2-008 MOVED gap -> partial on 2026-09-02 (C2-HARDEN,
+      [[#306]]) and THE ANSWER TO THIS QUESTION DID NOT CHANGE: the row moved
+      because its stated reason for `gap` — that the roster named the wrong
+      hosting country — had been fixed by C2, not because anything was assessed.
+      `answerable: partial` was already the honest verdict and stays.
+      ⚠ And the guard proves the pages AGREE, not that they are RIGHT: it read
+      green while every page named the wrong hosting country. It is
+      test_compliance_claims.py, not test_site_wide_claims.py, that now holds
+      the country to an asserted value.
+      Alchemy/Infura (Sepolia RPC) and Etherscan are reached by the code and
+      appear on no roster as processors: Etherscan is named in privacy.html
+      §10's "Public blockchain anchoring" item only as a place to view a
+      transaction.
+    effort: small
+
+  - id: AQ-019
+    question: >-
+      "What is your retention policy for this evidence, and show me it is
+      actually applied."
+    regimes: [SOC2, HIPAA, PCI_DSS, PDPA_SG, AU_PRIVACY, EU_AI_ACT]
+    crosswalk_rows: [SOC2-012, HIPAA-016, PCI-005, SGP-002, AUS-002, EUAI-003]
+    answerable: partial
+    how: >-
+      A written policy exists and is specific: privacy.html §9 — ledger records
+      for the life of the workspace, hashed IPs and user-agents 90 days, staff
+      audit logs up to 365 days. Two of the three are enforced by code the
+      customer can be told about: usage.maintain_partitions drops traffic_events
+      partitions past traffic_retention_days (90) and usage.purge_admin_actions
+      deletes admin_actions past admin_actions_retention_days (365).
+    evidence: privacy.html §9.
+    gap: >-
+      Three holes. (1) Nothing EVIDENCES that a purge ran — the jobs emit no
+      dated artefact a third party could inspect. (2) Retention is not
+      configurable per workspace, so a customer with a 7-year statutory duty and
+      one with a 30-day minimisation duty get the same behaviour. (3) The
+      ledger's own retention is a description ("as long as the workspace is
+      active"), not a schedule with a disposal date, which is what SOC2-012 /
+      C1.2 and SGP-002 / AUS-002 actually ask for — and those two ask the
+      OPPOSITE of PCI-005 and EUAI-003. A single global policy cannot satisfy
+      both directions.
+    effort: small
+
+  - id: AQ-020
+    question: >-
+      "We are terminating. Prove our data was deleted."
+    regimes: [SOC2, PDPA_SG, AU_PRIVACY, GDPR]
+    crosswalk_rows: [SOC2-012, SGP-002, AUS-002]
+    answerable: "no"
+    how: >-
+      Deleting a workspace from the dashboard immediately blocks sign-in and API
+      access and places records in a restricted, inaccessible state, reversible
+      for 30 days. privacy.html §9 then says plainly that automated permanent
+      purge is still being built and that erasure is performed by the team on
+      request.
+    evidence: >-
+      privacy.html §9, which is honest about the limitation rather than
+      claiming a purge that does not run.
+    gap: >-
+      Restriction is not deletion, and a manual erasure produces no artefact. An
+      auditor wants a certificate of deletion — what was deleted, when, by whom,
+      and confirmation the backups aged out. Note the backup interaction: 14-day
+      dumps on the VM and 14-day GCP EU snapshots mean a deleted workspace
+      genuinely persists in two backup sets for two weeks, which is normal and
+      should be STATED rather than discovered.
+    effort: small
+
+  - id: AQ-021
+    question: >-
+      "Do you have a signed business associate agreement with Foxy?"
+    regimes: [HIPAA]
+    crosswalk_rows: [HIPAA-008, HIPAA-014, HIPAA-015]
+    answerable: "no"
+    how: >-
+      Nothing. Searched the repo, the sale page and the vault on 2026-09-01: no
+      BAA exists, no BAA is offered, and there is no process to request one.
+    evidence: None.
+    gap: >-
+      ⚠ THE SHARPEST SINGLE GAP IN THE PRODUCT, and the only question on this
+      list that can end a healthcare deal in one sentence. A business associate
+      handling PHI needs the contract BEFORE data flows, and any evaluator can
+      send PHI today: there are no paying customers (the owner, 2026-10-14), and
+      evaluators' sectors are not recorded. Detection working (`hipaa` -> `phi`,
+      mode="block" genuinely stopping the call) is a product feature, not
+      compliance, and must never be offered as an answer to this question. Three
+      HIPAA rows depend on it: 008 is the contract, 014 the incident-reporting
+      term it would carry, 015 the subcontractor flow-down that platform keys
+      make live. C1 deliverable 1 drafts it; signing is gated on a lawyer.
+    effort: small
+
+  - id: AQ-022
+    question: >-
+      "Show me your record of processing activities."
+    regimes: [GDPR, PDPL_KSA, PDPL_UAE, LGPD]
+    crosswalk_rows: [GDPR-004, KSA-003, UAE-005, LGPD-002]
+    answerable: "no"
+    how: Nothing. No record of processing exists in any form.
+    evidence: None.
+    gap: >-
+      Four regimes ask for the same artefact in four vocabularies — Art. 30(2)
+      for a processor, KSA Art. 30, UAE Art. 8(7)'s "special record", LGPD
+      Art. 37 — and one document written once answers all four. It is a
+      desk exercise, not engineering: categories of processing, the controllers
+      it is done for, transfers to third countries, and a description of the
+      security measures. Everything it needs is already established in this
+      repo and in the vault. Second-highest ratio of rows closed to effort
+      spent, after AQ-023.
+    effort: small
+
+  - id: AQ-023
+    question: >-
+      "Show me your incident response plan, and tell me how quickly you would
+      notify us of a breach."
+    regimes: [HIPAA, SOC2, GDPR, ISO_27001, PCI_DSS, PDPL_UAE, QATAR_13_2016, PDPL_KSA, LGPD, PIPEDA, PDPA_SG, AU_PRIVACY]
+    crosswalk_rows: [HIPAA-004, HIPAA-017, SOC2-006, GDPR-006, ISO-005, ISO-011, PCI-007, UAE-003, QAT-001, QAT-003, KSA-004, LGPD-004, PIPEDA-003, PIPEDA-004, SGP-004, SGP-005, AUS-004, AUS-005]
+    answerable: "partial"
+    how: >-
+      ⚠ RE-GRADED "no" -> "partial" 2026-09-02 by C1-SYNC. THE DOCUMENT EXISTS
+      NOW: docs/compliance/incident-response.md, with
+      docs/compliance/breach-register.md beside it for the PIPEDA s. 10.3
+      record. §2 is a duty table over twelve regimes, every clock quoted from
+      the crosswalk row that carries its verified source rather than from
+      memory — HIPAA's 60 days to the covered entity, Singapore's 3 calendar
+      days from assessment, Australia's 30-day assessment window, Qatar's 72
+      hours from detection, and the processor-to-controller duties that carry no
+      number at all. §4 is the severity standard privacy.html §15's "that we
+      determine" presupposes and did not have. §5 assigns the roles as hats one
+      of two people can wear. §7 is the procedure and §8 says what a
+      notification must contain. It also adopts an internal target no statute
+      imposes — notify within 24 hours of the severity determination and within
+      72 hours of first awareness — on the reasoning that Foxy's deadline is
+      really the customer's deadline minus their processing time.
+    evidence: >-
+      privacy.html §15 and dpa.html §10 — published commitments anyone can read,
+      and still the only part of this a customer can hand to an auditor today.
+      The plan and the register are in a private repository, so under this
+      file's own rule they are a CONTROL and not EVIDENCE.
+    gap: >-
+      ⚠ `partial` AND NOT `full`, FOR THREE REASONS, AND THE FIRST IS THE ONE
+      THAT DECIDES IT.
+
+      (1) A CUSTOMER CANNOT PRODUCE IT. The plan is in Foxy's private repository
+      and no customer-facing surface points at it, and `full` here means the
+      customer can answer TODAY, unaided. Publishing a pointer from
+      privacy.html §15 is the cheapest step — a POINTER, not a number, per the
+      plan's own §0, because a published "within N hours" would create a duty
+      tighter than any statute in its §2 imposes — and it is behind the
+      2026-09-18 merge floor with everything else on this branch.
+
+      (2) IT HAS NEVER BEEN EXERCISED. §10 specifies a tabletop and nothing
+      records one having been run. Until it is, this is a document rather than a
+      control, and the dated artefact that exercise produces is the FIRST
+      inspectable evidence any of the eighteen crosswalk rows would have — which
+      is why fourteen of them moved to `partial` and none to `met`.
+
+      (3) TWO OF §6's DETECTION DEPENDENCIES ARE OPEN: GCP Essential Contacts are
+      unset ([[#303]]) and nothing monitors Foxy's own infrastructure (ISO-011,
+      deliberately still `gap`). A plan whose first step is "we become aware" is
+      deliverable only for incidents somebody tells us about.
+
+      ⚠ WHAT MOVED IN THE CROSSWALK, so this is checkable: fourteen rows
+      gap -> partial (HIPAA-004, HIPAA-017, SOC2-006, ISO-005, PCI-007, UAE-003,
+      QAT-003, LGPD-004, PIPEDA-003, PIPEDA-004, SGP-004, SGP-005, AUS-004,
+      AUS-005). ISO-011, QAT-001 and KSA-004 did not move, each for a stated
+      reason, and GDPR-006 was already `partial`.
+    effort: small
+
+  - id: AQ-024
+    question: >-
+      "When did you last test a restore from backup, and what was the result?"
+    regimes: [HIPAA, SOC2, ISO_27001, GDPR]
+    crosswalk_rows: [HIPAA-005, HIPAA-006, HIPAA-007, SOC2-009, SOC2-010, ISO-008, GDPR-005]
+    answerable: "no"
+    how: >-
+      Backups exist — deploy/backup.sh writes nightly pg_dump plus an avatar
+      tarball, from devops' crontab on the production VM since 2026-10-12, and
+      GCP takes daily disk snapshots into the EU multi-region. Foxy's own answer
+      is now a date: on 2026-10-20 the first sealed nightly dump was restored
+      into a scratch database on the production VM, by hand, with every count
+      and the one chain head equal to production and one chain of 137 rows
+      recomputed intact; the other 15 workspaces had no rows. The first drill,
+      on 2026-10-13, read the same (controls.yaml C-018). No snapshot has ever
+      been restored. The record is the drill's log, in a
+      private repository, and nothing hands it to a customer, so the customer
+      still cannot answer. The restore steps are in deploy/BACKUP_RUNBOOK.md and
+      in deploy/backup.sh's header; there is no recovery plan with an owner, an
+      RTO or an RPO (HIPAA-006).
+    evidence: None.
+    gap: >-
+      An untested backup is a belief, not a control, and this is the question an
+      auditor opens with. ⚠ ONE CROSSWALK NOTE IS NOW STALE HERE: SOC2-009 and
+      HIPAA-005 say the backups share a failure domain with the database, which
+      was true when written and is no longer the whole picture — the GCP EU
+      snapshots are off-VM and off-region (recorded in the vault's operating
+      facts and now disclosed in privacy.html §8). The remaining finding is
+      real and narrower: an untested restore, and no documented recovery plan.
+      ⚠ 2026-10-13 ([[#494]]): one restore had then been run and its output kept,
+      a nightly database dump into a scratch database (C-018), and SOC2-010
+      moved to `partial`, not `met`; HIPAA-007 stays `gap`, because there is no
+      contingency plan to test. ⚠ 2026-10-20 ([[#496]]): a second drill, on the
+      first sealed dump, and SOC2-010 moved back to `gap` for HIPAA-007's
+      reason, by the owner's rule: a drill tests a backup, and there is no
+      recovery plan for A1.3 to test. What remains: no snapshot has
+      ever been restored, there is still no recovery plan with an owner, an RTO
+      or an RPO, and the drill's logs are in a private repository, so a customer
+      has nothing to hand an auditor.
+    effort: small
+
+  - id: AQ-025
+    question: >-
+      "Who at Foxy can reach our data, and how is that access reviewed?"
+    regimes: [SOC2, HIPAA, ISO_27001]
+    crosswalk_rows: [SOC2-001, SOC2-002, HIPAA-009, HIPAA-012, ISO-002]
+    answerable: partial
+    how: >-
+      The technical half is real and load-bearing: PostgreSQL row-level security
+      with per-org isolation, separate customer_api and admin_api ASGI apps,
+      per-user accounts, MFA, step-up authentication on sensitive staff actions,
+      and an IP allowlist. trust.html describes the posture.
+    evidence: >-
+      trust.html. Everything else is a control an outsider cannot inspect.
+    gap: >-
+      No access review happens and nothing records who holds staff access today.
+      This is a two-person team, so the review is short — which makes the
+      absence of any dated record of it harder to defend, not easier. It also
+      needs to self-evidence: a script that prints the current staff roster and
+      their roles, run and kept quarterly, is worth more than a calendar
+      reminder.
+    effort: small
+
+  - id: AQ-026
+    question: >-
+      "Who is your named security officer?"
+    regimes: [HIPAA]
+    crosswalk_rows: [HIPAA-002]
+    answerable: "no"
+    how: Nothing names one, anywhere.
+    evidence: None.
+    gap: >-
+      164.308(a)(2) is a REQUIRED specification and every security
+      questionnaire opens with it. On a two-person team the answer is obvious to
+      the team and invisible to everyone else. Writing one name into a policy
+      document closes it — the cheapest row in the entire crosswalk.
+
+      ⚠ STILL `no` AFTER C1, AND DELIBERATELY. incident-response.md §5 reached
+      this question while assigning its own roles, and declined to answer it:
+      the security officer belongs in a security policy document, not in an
+      incident-response plan, and naming a person there would be the wrong file
+      answering the right question. Recorded there, left open here.
+    effort: trivial
+
+  - id: AQ-027
+    question: >-
+      "How does a change reach production, and who approved this one?"
+    regimes: [SOC2, ISO_27001]
+    crosswalk_rows: [SOC2-007, ISO-012]
+    answerable: partial
+    how: >-
+      The pipeline is real and unusually disciplined: branch per change, a merge
+      gate, .github/workflows/ci.yml and deploy.yml, Actions -> VM -> docker
+      compose up --build with a /health/ready smoke test and automatic rollback,
+      and a single-Alembic-head check on migrations.
+    evidence: >-
+      Commit and CI history — for anyone GIVEN repository access, which an
+      auditor of the customer normally is not.
+    gap: >-
+      Two things. The evidence is behind a private repository, so nothing is
+      handable without granting access; and APPROVAL is not recorded distinctly
+      from MERGE, which is precisely what CC8.1 asks for. This is the closest
+      thing to an already-operating SOC 2 control in the company, and it is
+      undersold because nobody outside can see it.
+    effort: small
+
+  - id: AQ-028
+    question: >-
+      "Does Foxy hold a SOC 2 report or an ISO 27001 certificate? May I see it?"
+    regimes: [SOC2, ISO_27001]
+    crosswalk_rows: [ISO-001, SOC2-013]
+    answerable: partial
+    how: >-
+      The honest answer is no, and on this branch every page says so
+      consistently: trust.html:150 "We do not currently hold SOC 2, ISO 27001,
+      or a comparable third-party attestation", trust.html:151's roadmap, and
+      the corrected faq.html:60 and pricing.html:121 now carrying the same
+      wording.
+    evidence: trust.html, faq.html and pricing.html — once merged.
+    gap: >-
+      ⚠ ON THE LIVE SITE THE ANSWER IS STILL SELF-CONTRADICTORY. faq.html and
+      pricing.html say "We're currently completing our SOC 2 Type I audit" while
+      trust.html says no auditor is engaged — and the vault records this same
+      sentence being softened once before, which is why C2 landed a guard rather
+      than only an edit. Beyond the wording, the certificate itself needs money
+      and an observation window (AQ-029).
+    effort: large
+
+  - id: AQ-029
+    question: >-
+      "Show me evidence your controls OPERATED over the last six months, not
+      just that they exist."
+    regimes: [SOC2, ISO_27001]
+    crosswalk_rows: [SOC2-013, SOC2-014]
+    answerable: "no"
+    how: >-
+      Nothing accumulates today. Some raw material exists (CI history, the staff
+      audit trail, observability) but no control emits a dated artefact on a
+      schedule, and nothing evaluates whether the controls are present and
+      functioning.
+    evidence: None.
+    gap: >-
+      CC4.1 is the clause behind the plan's §5 sequencing argument, and it is
+      the one input money cannot compress later: a Type II report needs an
+      OBSERVATION WINDOW, typically 3-12 months, and that window starts the day
+      someone starts collecting — not the day an auditor is paid. Every quarter
+      that passes without collection is a quarter that cannot be bought back.
+      This is why C4's evidence collection is scheduled beside C1 rather than
+      after C3.
+    effort: large
+
+  - id: AQ-030
+    question: >-
+      "What technical measures protect the data at rest and in transit?"
+    regimes: [GDPR, SOC2, QATAR_13_2016, PDPL_KSA, PDPL_UAE, LGPD, PDPA_SG, AU_PRIVACY, PIPEDA, ISO_27001]
+    crosswalk_rows: [GDPR-005, SOC2-011, QAT-002, KSA-001, UAE-001, LGPD-001, SGP-001, AUS-001, PIPEDA-001, ISO-002]
+    answerable: partial
+    how: >-
+      The most-asked vendor question, and ten crosswalk rows across ten regimes
+      resolve to the same answer. TLS everywhere via a terminating reverse
+      proxy; content-blindness, so the most sensitive material never arrives;
+      per-org PostgreSQL RLS; provider keys encrypted at rest under the KEK
+      (crypto_secrets.py); password_hash / key_hash / *_key_enc / session
+      token_hash never serialized; API keys shown once; the hash chain over
+      event metadata. privacy.html §10 states the posture publicly.
+    evidence: >-
+      privacy.html §10 and trust.html. The chain and the verifier are the one
+      part an outsider can actually TEST rather than read.
+    gap: >-
+      No statement of DISK-level encryption for the database volume (GCP
+      encrypts persistent disks by default, but the product asserts it nowhere,
+      and an unstated default is not an answer), no data-classification scheme —
+      which is what SOC2-011 / C1.1 asks for by name — and no penetration test
+      or external security assessment of any kind. The individual controls are
+      strong; what is missing is the one-page statement that collects them.
+    effort: small
+
+  - id: AQ-031
+    question: >-
+      "Do your staff receive security awareness training, and can you show the
+      records?"
+    regimes: [HIPAA, ISO_27001]
+    crosswalk_rows: [HIPAA-003]
+    answerable: "no"
+    how: Nothing exists.
+    evidence: None.
+    gap: >-
+      164.308(a)(5) is required, and on a two-person team it is a short annual
+      exercise with a dated record rather than a programme. It is on this list
+      because a `gap` row with no question against it is a hole, and because it
+      is one of the three or four things a questionnaire always asks that costs
+      almost nothing to close.
+    effort: small
+
+  - id: AQ-032
+    question: >-
+      "How do you prevent unauthorised or malicious code reaching production?"
+    regimes: [SOC2, ISO_27001]
+    crosswalk_rows: [SOC2-004, SOC2-007]
+    answerable: "no"
+    how: >-
+      Nothing specific. The change pipeline in AQ-027 controls WHO merges, not
+      what the dependencies contain: no dependency scanning, no image scanning
+      and no endpoint control is recorded anywhere in .github/workflows/.
+    evidence: None.
+    gap: >-
+      CC6.8. Distinct from change management (AQ-027) and often confused with
+      it. A dependency-audit step in ci.yml emits a dated artefact on every run,
+      which makes it evidence for AQ-029 as well as an answer here.
+    effort: small
+
+  - id: AQ-033
+    question: >-
+      "Do you store cardholder data, and are you PCI DSS compliant?"
+    regimes: [PCI_DSS]
+    crosswalk_rows: [PCI-001, PCI-002]
+    answerable: full
+    how: >-
+      No, and the answer is documented rather than asserted. Foxy is not a
+      merchant, not a service provider in a cardholder data environment, and
+      stores no account data: paid plans are sold through Paddle.com Market Ltd
+      as authorised reseller and MERCHANT OF RECORD (terms.html §6), so the
+      purchase is made from Paddle and card details are held by Paddle, never by
+      Foxy. The SDK's local PII sweep detects card-number patterns before the
+      model call; the pattern never leaves the customer's process.
+    evidence: >-
+      terms.html §6, the published sub-processor roster naming Paddle, and
+      docs/compliance/not-applicable.md.
+    gap: >-
+      The answer is clean; the CLAIM SURFACE is not. foxy-dashboard's regulated
+      data mode lists `pci` beside `hipaa` and `gdpr` as if it were a policy
+      mode — three of the five tags it names are not in the SDK's
+      KNOWN_POLICY_TAGS — which invites this question and then makes it harder
+      to answer. C2 owns that string.
+    effort: trivial
+
+  - id: AQ-034
+    question: >-
+      "Give me your data processing agreement, and show me it covers what you
+      actually do."
+    regimes: [GDPR, PDPL_UAE, LGPD, PDPA_SG]
+    crosswalk_rows: [GDPR-003, GDPR-010, UAE-004, LGPD-006]
+    answerable: partial
+    how: >-
+      A DPA is published at dpa.html, backed by a policy .docx and pinned by
+      tests/sale_page/test_dpa_v15.py. It defines the controller/processor split
+      in GDPR and CCPA/CPRA terms, states the processing terms, and commits to
+      advance notice before a sub-processor changes. The instruction surface it
+      describes is unusually narrow and therefore unusually easy to honour: the
+      customer chooses policy, mode and agent per call, and no other processing
+      of content happens anywhere.
+    evidence: dpa.html.
+    gap: >-
+      It has not been reviewed by a lawyer, it is a published page rather than a
+      counter-signable instrument, and its transfer terms inherit the residency
+      problem in AQ-017 — dpa.html commits to the EU SCCs where a destination is
+      not adequate, and no SCCs have been executed for Qatar. A customer's
+      counsel asking for a signed DPA gets a web page.
+    effort: large
+
+  - id: AQ-035
+    question: >-
+      "If Foxy shuts down, or loses its cloud provider tomorrow, what happens to
+      the evidence we are relying on?"
+    regimes: [ISO_27001, SOC2, HIPAA]
+    crosswalk_rows: [ISO-004, ISO-008, SOC2-009, HIPAA-006]
+    answerable: partial
+    how: >-
+      The genuinely good answer, and one nobody is being told: the evidence
+      SURVIVES Foxy. An export plus the bundled verifier recomputes the chain
+      from genesis with the standard library only, no network and no Foxy
+      imports — so a customer who has exported their ledger can still prove its
+      integrity to a regulator with Foxy gone. Where anchoring is enabled, the
+      root is on a public chain Foxy does not control.
+    evidence: >-
+      Any export the customer has already downloaded, plus foxy_verify.py.
+    gap: >-
+      It only works for evidence already exported, and nothing prompts, schedules
+      or automates an export — so in practice most customers would have nothing.
+      There is no documented exit plan and no cloud-exit process (ISO-004). The
+      third leg — that the bundle carrying the verifier was unreachable from the
+      UI — is fixed in the repo by C3b and waits on the 2026-09-18 floor to be
+      live. The rest stands: the strongest business-continuity story in the
+      product is a property of the architecture that no surface states, and one
+      reachable download does not make it a plan.
+    effort: small
+
+  - id: AQ-036
+    question: >-
+      "Your Compliance Passport says it is mapped to NIST AI RMF and the EU AI
+      Act. Show me the mapping."
+    regimes: [NIST_AI_RMF, EU_AI_ACT]
+    crosswalk_rows: [NIST-001, EUAI-002, EUAI-004]
+    answerable: partial
+    # ⚠ WAS `answerable: "no"`, CORRECTED 2026-09-10 BY C3 (Phase 5b). This row
+    # rested on "the Passport contains zero occurrences of ... any clause number",
+    # which C3 made false in the half it could do honestly and left true in the
+    # other. Nothing guarded the template — meta.surfaces does not reach it — so
+    # nothing caught the change; it was found by reading.
+    how: >-
+      HALF OF IT, AND ONLY THAT HALF. §"What this evidences" of the rendered
+      Passport (the rows are backend/app/routers/passport.py `_CROSSWALK_EVIDENCE`,
+      rendered into backend/app/templates/compliance_passport.html, whose source
+      text carries no clause string itself — #351) cites thirteen crosswalk
+      clauses, one row per clause, each with the crosswalk's own requirement
+      wording and its `partial` status. The EU AI Act appears there as EUAI-002,
+      Art. 26(6), evidenced by the retained per-event record the sequence range
+      covers. So the EU AI Act half of the question can now be answered by
+      handing over a Passport.
+      ⚠ THE NIST HALF STILL CANNOT BE ANSWERED AT ALL. The document contains zero
+      occurrences of "NIST" or "AI RMF", deliberately: NIST-001 remains the only
+      NIST row and still carries `clause: TBD`, so there is no verified
+      subcategory to cite. A mapping cannot be shown because it does not exist.
+      2026-11-11 (L58): NIST-001 is no longer the only NIST row. NIST-002 to
+      NIST-005 map four subcategories for `foxy inspect`'s findings (AQ-038);
+      the Passport still cites none, so this half still cannot be answered
+      with a Passport.
+    evidence: >-
+      For the EU AI Act half: any Passport generated over a period with events,
+      §"What this evidences". The citation is reconciled against this crosswalk
+      by backend/tests/integration/test_passport_crosswalk.py, which fails if a
+      clause, status or requirement wording drifts from the row it came from.
+      ⚠ For the NIST half: still none. passport.html:36 and docs.html:68 claimed
+      the mapping and C0 recorded the claim as `delete`; that entry stays
+      retired, because the compound claim names NIST and the NIST half is
+      unbacked.
+    gap: >-
+      Two halves with very different costs, and C3 closed the cheaper one.
+      ⚠ EU AI Act — NARROWED, NOT CLOSED. The Passport cites ONE of the five
+      EU AI Act rows. EUAI-001 (Art. 12) is `not-applicable` and EUAI-003
+      (Art. 19) is a `gap`, so neither is citable; EUAI-004 (Art. 11, technical
+      documentation) and EUAI-005 (Art. 26(5), monitoring) are `partial` but the
+      Passport is not their evidence — it is not technical documentation and it
+      does not evidence that anyone monitored anything. An auditor asking for the
+      Art. 26(5) mapping still gets nothing, and that is the honest answer.
+      ⚠ NIST — UNCHANGED, and now a decision rather than a task. C3 has happened
+      and did not map NIST, so NIST-001 is not closed by it: either the regime is
+      mapped against a verified source, or C2's `delete` of the public claim
+      stands permanently. Writing plausible subcategory ids to close the row
+      would manufacture the very appearance the sale page was corrected for.
+      ⚠ AND THE ORIGINAL TRAP STILL BINDS: what the Passport cites must respect
+      AQ-008 and never imply the judge assesses intent. The clause table cites
+      statistics and the chain, never a judgement about content.
+    effort: large
+
+  - id: AQ-037
+    question: >-
+      "How do you know which regulations apply to you, and when did you last
+      review that?"
+    regimes: [ISO_27001]
+    crosswalk_rows: [ISO-007]
+    answerable: partial
+    how: >-
+      docs/compliance/crosswalk.yaml: 110 rows across 15 regimes (counted by
+      parsing the file, 2026-11-23), each with a verified clause source and a
+      dated fetch, plus not-applicable.md for the regimes and clauses ruled out
+      with their reasoning, all in version control with a `verified_against`
+      SHA that now names the commit the rows were last read at.
+    evidence: >-
+      The files exist and are exactly what A.5.31 asks for. They are in a
+      private repository, so today they are a control and not evidence.
+    gap: >-
+      Nothing publishes it, and nothing schedules a review of it. A quarterly
+      re-verification of the clause sources with the fetch dates updated would
+      turn a snapshot into a maintained register — and would itself be an
+      artefact for AQ-029.
+    effort: small
+
+  - id: AQ-038
+    question: >-
+      "Which NIST AI RMF subcategories does Foxy give evidence for?"
+    regimes: [NIST_AI_RMF]
+    crosswalk_rows: [NIST-002, NIST-003, NIST-004, NIST-005]
+    answerable: partial
+    how: >-
+      Four rows, each quoting NIST's own text from the AI RMF 1.0 Core and each
+      `partial`: Govern 1.6 (NIST-002, the declared AI systems and `system_id` on
+      each record), Measure 2.4 (NIST-003, the audited calls recorded into the
+      hash chain), Measure 2.10 (NIST-004, content-blindness and the customer's
+      own commitment key) and Manage 1.3 (NIST-005, the mode in force for each
+      call). `foxy inspect` names the same rows in its local report, beside each
+      finding that puts their evidence at risk.
+    evidence: >-
+      For NIST-002 and NIST-005, an export's rows: `event_metadata.system_id`,
+      `guard_mode` and `decision`, chained from chain version 2 and recomputed by
+      verifier/foxy_verify.py. For NIST-003, an export plus the verifier. For
+      NIST-004, the public SDK and the verifier.
+    gap: >-
+      Each row is `partial`: Foxy records and checks the calls inside audited
+      functions; the inventory, the monitoring plan, the privacy examination and
+      the risk responses are the organisation's. Measure 2.7 (security and
+      resilience evaluated) waits for L60's probes, and the Passport cites no
+      NIST row (NIST-001).
+    effort: small
+
+  - id: AQ-039
+    question: >-
+      "What stops a manipulated AI answer from acting on your systems?"
+    regimes: [EU_AI_ACT, SOC2, GDPR, HIPAA]
+    crosswalk_rows: [EUAI-006, SOC2-004, GDPR-005, HIPAA-011]
+    answerable: partial
+    how: >-
+      Two checks, both on the customer's machine. The response scan reads each
+      AI answer for markup, database commands, private addresses, secrets and
+      personal data, and records what it saw, or stops the answer when set to
+      block. `foxy inspect` follows each AI call's answer through the customer's
+      Python code to seventeen kinds of place where a manipulated answer can act
+      (commands, code, database commands, pages, files, other systems and more),
+      and reports each path with no check on the way, with its fix and the rows
+      it puts at risk.
+    evidence: >-
+      The dated local report of `foxy inspect` (`report.json` and `report.html`):
+      its `answer_paths` block and its OUT findings. The response scan's rule ids
+      in each record's `policy_rules`.
+    gap: >-
+      Each row is `partial`: the report covers the Python code Foxy reads, one
+      step from each AI call each way. It cannot see other programs, other
+      languages or a path it did not follow, and a clean report is not proof of
+      resilience. Testing the system with attacks is F8's.
+    effort: medium
+
+# ---------------------------------------------------------------------------
+# COVERAGE — the inverse check
+#
+# The brief's rule: a `partial`/`gap` row with no question against it is a hole
+# worth noting. This is that check, run against the 105 non-`not-applicable` rows
+# (98 when C3a wrote it; C3b added GDPR-011 and GDPR-012; L58 added NIST-002 to NIST-005;
+# L75 added EUAI-006).
+# ---------------------------------------------------------------------------
+coverage:
+  # ⚠ RE-DERIVED 2026-09-02 after C3b added GDPR-011 and GDPR-012 to the
+  # crosswalk (103 rows -> 105) and cited both from AQ-013 and AQ-014; and
+  # 2026-11-11 after L58 added NIST-002 to NIST-005 (105 -> 109), cited by AQ-038; and
+  # 2026-11-23 after L75 added EUAI-006 (109 -> 110), cited by AQ-039.
+  rows_total: 110
+  rows_cited: 108
+  rows_uncited: 2
+  # Counted by script, not by hand: every id in every `crosswalk_rows` list,
+  # checked against crosswalk.yaml. All 105 non-`not-applicable` rows are cited,
+  # so there is no `partial`/`gap` row without a question against it. The two
+  # uncited rows are both `not-applicable`.
+
+  deliberately_uncited:
+    - rows: [SOC1-001, EUAI-001]
+      why: >-
+        Both `not-applicable`, and neither generates a question of its own.
+        SOC1-001: a SOC 1 report is about controls relevant to a user entity's
+        financial reporting, which Foxy's system does not touch — an auditor
+        asks "do we need a SOC 1 from you", and the answer is
+        not-applicable.md's reasoning, not a ledger capability. EUAI-001:
+        Art. 12 binds the PROVIDER of a high-risk system; Foxy is neither
+        provider nor deployer, so the question belongs to the deployer and is
+        asked as AQ-012 against Art. 26(6) instead.
+    - rows: [GDPR-008, PCI-001, PCI-002]
+      why: >-
+        Also `not-applicable`, and cited anyway rather than skipped. GDPR-008
+        (Art. 45 adequacy) is cited by AQ-017 because "is there an adequacy
+        decision" is the first thing asked about the transfer, and "no" is the
+        answer that makes Art. 46 bite. PCI-001/002 are cited by AQ-033 because
+        "do you store cardholder data" IS asked, and the not-applicable
+        reasoning is exactly the answer to give.
+    - rows: [KSA-005]
+      why: >-
+        Cited by AQ-013 and AQ-014 as a Gulf data-subject-rights row, and noted
+        here because its own record carries a live sub-gap those questions do
+        not: privacy.html §14 names no Gulf jurisdiction while nothing keeps a
+        Saudi or UAE workspace out (no paying customers, and evaluators' locations not recorded: the owner, 2026-10-14). That is a claims problem (C2's
+        scope), not an
+        auditor question.
+
+  # ⚠ THE INVERSE CHECK FOUND A HOLE IN THE CROSSWALK, NOT IN THIS FILE.
+  crosswalk_findings:
+    - id: CF-1
+      severity: high
+      status: "FIXED in C3b, 2026-09-02 — GDPR-011 (Art. 15) and GDPR-012 (Art. 20) added"
+      what: >-
+        GDPR HAS NO DATA-SUBJECT-RIGHTS ROW. The ten GDPR rows are Art. 5(1)(c),
+        25, 28(2), 28(3), 30(2), 32, 33(2), 44, 45, 46. There is no Art. 15
+        (access) and no Art. 20 (portability) — while LGPD-005 (Art. 18),
+        KSA-005 (Art. 4) and UAE-006 (Art. 13) all carry exactly that ground for
+        their own regimes, added by C0b.
+      why_it_matters: >-
+        GDPR is the most-named regime on the product's surfaces and the one most
+        likely to bind an evaluator, whose location is not recorded. AQ-013 and AQ-014 are the two
+        questions most likely to be asked in practice, and the only GDPR row
+        they can cite is Art. 28(3), which is about the contract rather than the
+        right. C0b added rights rows for four newer regimes and did not
+        back-fill the oldest.
+      fix: >-
+        Add GDPR-011 (Art. 15) and GDPR-012 (Art. 20), or one row citing
+        Art. 28(3)(e) — the processor's duty to ASSIST the controller with
+        data-subject requests, which is the obligation that actually binds Foxy.
+        A C3b/C0c task; not this phase's to write.
+      fixed_by: >-
+        C3b took the two-row route. Both are `partial`, both cite gdpr-info.eu
+        with the paragraph quoted and the fetch dated, and both are now cited by
+        AQ-013 and AQ-014 so this file's inverse check still holds. The
+        Art. 28(3)(e) assistance duty is named in GDPR-011's notes rather than
+        given a row of its own, because it is the mechanism by which Foxy answers
+        an Art. 15 request, not a separate obligation on the same facts.
+    - id: CF-2
+      severity: medium
+      status: "FIXED in C3b, 2026-09-02 — and it was in four more places than this finding named"
+      what: >-
+        SOC2-009 and HIPAA-005 both state that backups share a failure domain
+        with the database they protect. That was true when C0 wrote it and is no
+        longer the whole picture: GCP schedule `default-schedule-1` takes daily
+        disk snapshots into the EU multi-region (measured 5/5 by the owner on
+        2026-09-01, recorded in the vault's "Compliance — operating facts" and
+        now disclosed in privacy.html §8).
+      why_it_matters: >-
+        The rows overstate a real finding. The finding survives in narrower form
+        — no restore has ever been tested, and there is no recovery plan — and
+        that is what SOC2-010 and HIPAA-007 already say. (On 2026-10-13 a dump
+        restore was tested and SOC2-010 moved to `partial`; HIPAA-007 stays
+        `gap`, on the missing contingency plan; no snapshot has ever been
+        restored: AQ-024. On 2026-10-20, #496, SOC2-010 moved back to `gap` for
+        HIPAA-007's reason.) Leaving the wider claim
+        in place risks a C4 executor solving a problem that is partly solved.
+      fix: >-
+        Amend the two `notes` to name the EU snapshots and narrow the finding to
+        the untested restore. Status stays `partial`/`gap` either way.
+      fixed_by: >-
+        C3b narrowed both, statuses unchanged. ⚠ AND FOUND THE SAME OVERSTATEMENT
+        IN FOUR PLACES THIS FINDING DID NOT NAME — `meta.hard_facts.backups`
+        (the root: it described the on-VM dumps as the whole arrangement, which
+        is where every downstream row got it), HIPAA-006 ("lose the VM and both
+        the database and every dump go together"), GDPR-005 and UAE-001. All six
+        were corrected in one pass. The lesson is the finding's own: a fact
+        recorded once in a `hard_facts` block is repeated by every row that
+        trusts it, so correcting the rows a reader noticed leaves the ones they
+        did not.
+    - id: CF-3
+      severity: low
+      what: >-
+        Several `surface_claims` entries are now stale against this repo. The
+        SOC 2 sentences at faq.html:60 and pricing.html:121 have been corrected
+        (both now read "No. We do not currently hold SOC 2..."), and
+        privacy.html §8/§13 now state Qatar, the EU snapshots, and that no
+        Art. 46 safeguard is in place.
+      why_it_matters: >-
+        Not an error — the crosswalk carries `verified_against: e7e1919` and C2
+        landed after it, so the drift is honest and dated. It matters only
+        because a reader checking those line numbers today finds different text
+        and may conclude the file is wrong. The claims are still LIVE on
+        foxyaudit.tech, which serves the frozen repo, so the verdicts remain
+        correct about the world.
+      fix: >-
+        Re-stamp `verified_against` when C2's branch merges here, and note in
+        each affected entry that the correction exists and awaits the
+        2026-09-18 floor.
+      fixed_by: >-
+        ⚠ FIXED IN C1-SYNC, 2026-09-02, AND THE SEMANTIC QUESTION UNDER IT WAS
+        DECIDED FIRST — see crosswalk.yaml `meta.line_number_semantics`. The
+        finding read as a refresh task; it was not, because four of the thirteen
+        `surface_claims` entries have NO line in this repo any more (C2 deleted
+        the text) and a refresh has nothing to write for them. The decision:
+        `where` names a location in THIS repository at `meta.verified_against`,
+        and where C2 applied a verdict it names the last SHA at which the claim
+        was present and says which commit removed it. Tracking foxyaudit.tech
+        was rejected because no script can check it — this repo has never held a
+        copy of the frozen tree.
+
+        Every number was re-derived by script over `git show` at e7e1919 and
+        4466996, never by hand. TWO HAD ACTUALLY DRIFTED and this finding named
+        neither: the dashboard claim moved 2360 -> 2391 when C3b added the
+        bundle export above it, and the three privacy.html §14 rights lists
+        moved 223/224/225 -> 230/231/232 when C2 lengthened §13. The two the
+        finding DID name were subtler than "stale": the SOC 2 sentences and §13
+        are gone from this repo entirely, and privacy.html:175 / trust.html:144
+        did not move at all — the TEXT on those unmoved lines was rewritten,
+        which a line-number refresh would not have caught in either direction.
+
+        NO VERDICT CHANGED. The claims are still live on foxyaudit.tech, so
+        `delete` is still `delete`; each such entry now says "STILL LIVE" in
+        those words rather than going quiet.
+
+# ---------------------------------------------------------------------------
+# SUMMARY
+# ---------------------------------------------------------------------------
+summary:
+  questions_total: 39
+
+  # ⚠ COUNTED BY SCRIPT OVER THE PARSED FILE, NOT BY HAND. The first hand count
+  # said 18 partial and 14 "no" and was wrong in both directions, which is the
+  # ordinary fate of a tally written beside a list rather than derived from it.
+  by_answerable:
+    full: 5          # AQ-001, AQ-010, AQ-011, AQ-013, AQ-033
+    partial: 24
+    #: 2026-11-23, L75: 37 questions and 22 `partial` -> 39 and 24, counted by parsing. Both were stale since
+    #: L58 added AQ-038 (`partial`, effort `small`), which neither count took in; L75 adds AQ-039.
+    # ⚠ QUOTED, because a bare `no` is a YAML boolean and this key is the string.
+    "no": 10         # AQ-008, 009, 020, 021, 022, 024, 026, 029, 031, 032
+    #: ⚠ 2026-09-10, C3 (Phase 5b): 21/11 -> 22/10. AQ-036 moved "no" ->
+    #: "partial" and LEFT THIS LIST — the Passport now cites thirteen crosswalk
+    #: clauses, so the EU AI Act half of its mapping question is answerable by
+    #: handing over the document. The NIST half is not, which is why the move is
+    #: to `partial` and not to `full`. Counts re-derived by parsing, not adjusted.
+    #: ⚠ 2026-09-02, C1-SYNC: 20/12 -> 21/11. AQ-023 moved "no" -> "partial" on
+    #: docs/compliance/incident-response.md. One question, and it is the one
+    #: `highest_value_to_close` ranked second — see the entry below, which now
+    #: records what was actually bought and what was not.
+
+  # ⚠ AND `no` IS QUOTED HERE AND ON EVERY QUESTION FOR A REASON. YAML 1.1 reads
+  # a bare `no` as the boolean false, so `answerable: no` parsed as `False` and
+  # any consumer grouping by the string would have silently lost all twelve.
+  # Caught by parsing the file rather than by reading it.
+
+  # ⚠ THE "ZERO FULL ANSWERS" CASE THE BRIEF ALLOWED FOR DID NOT HAPPEN, AND THE
+  # FIVE THAT ARE `full` ARE NOT THE ONES A READER WOULD GUESS. Not one of them
+  # is about proving the ledger is untampered — the product's headline claim —
+  # because the tool that proves it cannot be downloaded from any surface. What
+  # IS `full` is unglamorous and real: getting the data out (AQ-001, AQ-013),
+  # the workspace's own admin trail (AQ-010), the AI system register (AQ-011),
+  # and one honest "no, and here is why" (AQ-033). The pattern is worth naming:
+  # every `full` answer is a self-describing artefact a customer downloads in
+  # one click. Every `partial` needs a step the product knows about and does not
+  # offer.
+  what_the_full_answers_have_in_common: >-
+    One click, one file, and the file describes its own boundaries. AQ-001's
+    `page` block, AQ-013's `export_scope`, AQ-011's terminal-retirement register
+    and AQ-010's actor trail all state what they do not cover inside the artefact
+    itself, which is why a third party can act on them without a conversation.
+
+  # Every question carries a `gap` field. Two of them (AQ-001, AQ-013) describe
+  # a limitation whose closing work is tracked under another question, so they
+  # carry `effort: null` rather than double-counting it.
+  by_effort_for_the_gaps:
+    trivial: 4                 # AQ-002 the bundle dropdown · AQ-015 the field list · AQ-026 name the officer · AQ-033 the `pci` string
+    small: 23
+    medium: 1                  # AQ-039, the answer paths (L75)
+    large: 9                   # AQ-004, 005, 008, 011, 017, 028, 029, 034, 036
+    "null": 2                  # AQ-001, AQ-013 — limitation only, effort tracked elsewhere
+
+  # ⚠ `effort` IS THE COST OF CLOSING, NOT THE VALUE OF CLOSING. Three of the
+  # `large` ones (AQ-008, AQ-029, AQ-017) are large because of a structural
+  # limit, an observation window, and a lawyer respectively — none of which more
+  # engineering can compress.
+
+  rows_per_question_leaders:
+    - question: AQ-023
+      rows: 18
+      note: >-
+        one incident-response document, eighteen rows, twelve regimes. WRITTEN
+        2026-09-02; fourteen of the eighteen rows moved gap -> partial and none
+        reached `met`, because the plan is unexercised and unpublished.
+    - question: AQ-017
+      rows: 10
+      note: "residency and the Art. 46 safeguard — the widest LEGAL gap"
+    - question: AQ-030
+      rows: 10
+      note: "the security-measures answer ten regimes all resolve to"
+
+  # The three worth closing first, and why these three.
+  highest_value_to_close:
+    - question: AQ-002
+      why: >-
+        The single best ratio in the file. The verification bundle EXISTS, is
+        tested, is byte-guarded against verifier drift, and is what two separate
+        documents instruct the reader to obtain — and there is no way to obtain
+        it. One option in the Export dropdown (`logs_bundle` is already an
+        accepted export type in the backend) converts the product's strongest
+        genuine evidence asset from unreachable to one click, and converts
+        AQ-002, AQ-007 and half of AQ-035 with it.
+      effort: trivial
+    - question: AQ-023
+      why: >-
+        ✅ WRITTEN 2026-09-02 — docs/compliance/incident-response.md and
+        docs/compliance/breach-register.md. Eighteen crosswalk rows across twelve
+        regimes closed on ONE document that needed no code, no schema and no
+        lawyer to draft, and fourteen of them moved gap -> partial on it. It is
+        left in this list because the ranking's argument held and is worth
+        keeping visible, and because WHAT REMAINS IS NOT ZERO and is much
+        cheaper than what was done: run the §10 tabletop and keep the dated
+        artefact (that is the first inspectable evidence any of the fourteen
+        rows will have), and publish a pointer to the plan from privacy.html §15
+        — a pointer, never a number. Both are small; the second is behind the
+        2026-09-18 floor.
+      effort: small
+    - question: AQ-021
+      why: >-
+        The only question here that can lose a deal in one sentence, and any
+        evaluator can send PHI today. It is not the widest gap; it is the
+        sharpest. C1 drafts it; the owner signs after a lawyer. Listed third
+        only because the drafting is already scheduled in C1 while AQ-002 and
+        AQ-023 are not scheduled anywhere.
+      effort: small

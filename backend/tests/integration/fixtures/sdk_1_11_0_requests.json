@@ -1,0 +1,469 @@
+{
+  "about": "Requests captured from the real Foxy Audit SDK 1.11.0 client (production's v1.11.0), replayed against this backend by test_sdk_1_11_0_wire.py. Test content only: the bodies carry commitments and metadata, never prompt or response text.",
+  "provenance": {
+    "source_commit": "804f4f25bdfd4b47fd52dae74b3e4c908fcef413",
+    "source_tag": "v1.11.0 in Foxy-Audit/foxyaudit-prod (refs/tags/v1.11.0 peels to 804f4f25); sdk/src/foxy_audit there is tree 465a9502, the same tree as production's 8e6a083",
+    "extracted_with": "git -c core.autocrlf=false archive 804f4f25 sdk/src/foxy_audit: each file is its git blob's bytes, so files_sha256 reproduces on any machine",
+    "files_sha256": [
+      "ef5aa3a935cf7e2fc0669f8842257694f465c9d94ed61e3f5e50127ee56111f7  sdk/src/foxy_audit/__init__.py",
+      "0822bcccdf630eff817354ada93023e0bfb549ebc0721d9a19e9f8595d037984  sdk/src/foxy_audit/adapters.py",
+      "16045f9ccafc26a5e6cc1bbcbe4bd430e36570120dd333650c858540a600062f  sdk/src/foxy_audit/cli.py",
+      "02d22f5f6ee11cbcab75f4e242985fe0d31e5c6d2e8758faefd09974cdf5c89c  sdk/src/foxy_audit/client.py",
+      "d3c91e5e063c61fd54954a53ba794ca321f34edcc71893ba66bdacec848ed3ea  sdk/src/foxy_audit/config.py",
+      "84aebb4fa44b2cfe68a4044da14f8e4725a0121a0dd33c7533afe73e79ea0fdb  sdk/src/foxy_audit/dispatch.py",
+      "6dd7d41aed7dda9bd3dfced29e53692d9f4da41e21bee5a85dc964539f5899d3  sdk/src/foxy_audit/hashing.py",
+      "216a3860667f961006c4c7ee1a4cdeac9e5e1a27afcf79939619cca4083d597e  sdk/src/foxy_audit/introspect.py",
+      "9466f4ddad01f349be8f9390ef2d61050746b083e281cf90ad69098358afe5c6  sdk/src/foxy_audit/issuer_ranges.py",
+      "42fc1937fd2bfdd1587cea5e9645141a5e697607b92ec969d66157ec90525837  sdk/src/foxy_audit/org_policy.py",
+      "9e87949597cb078b05779fab16c5649ad70a2c6cf26fff662e700ad0c8892de2  sdk/src/foxy_audit/pii.py",
+      "590d1670298da824cdea4a3f8d44eda25f49d2c49b5b200bf47929a3b2d2fd60  sdk/src/foxy_audit/policy.py",
+      "b86b1ee55b1fd2a3e3410c4c277d5d6afb34ed55cd2515f41555c9f11252cd5e  sdk/src/foxy_audit/response_policy.py",
+      "db37554ba58974ccd2bac8f90ecd31b5e8930d1eabc153856a6eb6f40448d553  sdk/src/foxy_audit/ruleset.py",
+      "9629f33c280bb781d86fa7ff771c7dae298fa960718b8f87dd6a39945d0dde13  sdk/src/foxy_audit/rulesets/__init__.py",
+      "8591e8552fb0e23a6562c6c16d186d7b068400e4831ecfe4e60ab4742cbee622  sdk/src/foxy_audit/rulesets/v2026_08_1.py",
+      "64fcad633718b590179a07a61a13fa2b678a3446ae516c9cd1f28bb68ec5ec9e  sdk/src/foxy_audit/rulesets/v2026_08_2.py",
+      "61bdf14167a651df80644bbbecc9b1394799474f0880bc01c36d3a937d65a8f4  sdk/src/foxy_audit/rulesets/v2026_08_3.py",
+      "6b8a42ea58d80369972700f893ea6cfeab7037a3c3c515777a9b65524e258141  sdk/src/foxy_audit/rulesets/v2026_08_4.py",
+      "0efb77a6a5754ca3c198e55c9c721e03346537447b16c37f8faa86570e55064b  sdk/src/foxy_audit/sidecar.py",
+      "94a9801475ae38a96b9958eb20ba72e8a2cea25014d0bf6986a89acc8f951596  sdk/src/foxy_audit/spool.py",
+      "99246cf8a2eb8139913a64e55ca241dcdc1daf47da786d4b480a11a9f5a1227d  sdk/src/foxy_audit/udp.py"
+    ],
+    "run": {
+      "how": "PYTHONPATH=<extract>/sdk/src, PYTHONDONTWRITEBYTECODE=1, nothing installed; HOME and USERPROFILE pointed at a scratch folder",
+      "foxy_audit_version": "1.11.0",
+      "python": "3.13.5",
+      "requests": "2.34.2",
+      "platform": "Windows-11-10.0.26300-SP0"
+    },
+    "captured_at": "2026-10-06T15:26:31+00:00",
+    "capture_script": "backend/tests/integration/fixtures/sdk_1_11_0_capture.py",
+    "capture_server": "stdlib ThreadingHTTPServer on 127.0.0.1: a batch is answered 202 with {}, /v1/policies 200 with {\"sdk_enforcement\": null}; the resend scenario's first POST was read in full and the connection closed without an answer",
+    "authorization": "The API key is replaced by <api_key> in each Authorization header. It was generated as production's billing._generate_api_key does: 'foxy_sk_' + secrets.token_hex(24). It keyed the commitments, as 1.11.0 does when no commitment key is given.",
+    "sha256_legacy": "Not on the wire from 1.11.0. client.log_interaction picks sha256-legacy only when it has no key (commitment_key or api_key), and FoxyConfig.enabled is bool(api_key), so a keyless client never posts. Measured in this run: a keyless client made one call and the server received 0 request(s) in 3 s.",
+    "nokey_requests": 0
+  },
+  "requests": [
+    {
+      "scenario": "observe_default_policy_no_agent",
+      "what": "observe mode, @audit() with no arguments: policy_tag 'default', no agent, no event_metadata",
+      "method": "POST",
+      "path": "/v1/logs/batch",
+      "answered": true,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "413"
+        ]
+      ],
+      "body": "[{\"client_id\": \"0df30f91638843fe972ef35c8af8f801\", \"client_seq\": 1, \"commitment_alg\": \"hmac-sha256\", \"event_id\": \"385d4fbb-e643-4ef7-b1aa-f0b48b4bc7db\", \"event_type\": \"interaction\", \"pii_signals\": [], \"policy_tag\": \"default\", \"prompt_hash\": \"4a0a26dfa2da1dfabadb867e6409668b3ac2824f436135d59f9378c7bf914069\", \"response_hash\": \"86a89ec210e9305e8fbd343f4f4c7de05e3ff1fcb63e9aa96ea65649721d16af\", \"token_count\": 16}]",
+      "body_sha256": "f8a2fc6622f48c62969f1f8f9ed7be8a025e3d94039defd3a559fa1098c01b77"
+    },
+    {
+      "scenario": "observe_hipaa_agent_and_metadata",
+      "what": "observe mode, policy 'hipaa', agent 'gpt-4o', called with model/provider/request_id keyword arguments",
+      "method": "POST",
+      "path": "/v1/logs/batch",
+      "answered": true,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "522"
+        ]
+      ],
+      "body": "[{\"agent\": \"gpt-4o\", \"client_id\": \"0df30f91638843fe972ef35c8af8f801\", \"client_seq\": 2, \"commitment_alg\": \"hmac-sha256\", \"event_id\": \"848fb5d5-0619-4dc7-9156-594c51589364\", \"event_metadata\": {\"model\": \"gpt-4o\", \"provider\": \"openai\", \"request_id\": \"req-capture-1\"}, \"event_type\": \"interaction\", \"pii_signals\": [], \"policy_tag\": \"hipaa\", \"prompt_hash\": \"3c02b2623de328d1f527a0fcf0ecab2f0e704879d1d2689c19c62b61e47b2400\", \"response_hash\": \"de91bea9287bcb917c8e9bb00eed7be8743832f9b837eaac7a2a872d3b88b4ef\", \"token_count\": 20}]",
+      "body_sha256": "84578582956abf2c58cf668903351b0746affef93cca4997c050cb67746bf88e"
+    },
+    {
+      "scenario": "block_mode_blocked",
+      "what": "mode='block' under 'hipaa', a prompt carrying an SSN: the model is never called",
+      "method": "POST",
+      "path": "/v1/logs/batch",
+      "answered": true,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "641"
+        ]
+      ],
+      "body": "[{\"client_id\": \"0df30f91638843fe972ef35c8af8f801\", \"client_seq\": 3, \"commitment_alg\": \"hmac-sha256\", \"event_id\": \"29539ac8-97cf-4fbc-8881-041a5b135b69\", \"event_metadata\": {\"blocked_reason\": \"phi\", \"decision\": \"blocked\", \"policy_rules\": [\"phi.ssn_pattern\"], \"ruleset_hash\": \"998de7e3ae678f0a5c47ade7ffeaee1c996b8b132827dbc9b0585d5cf5249cc6\", \"ruleset_version\": \"2026.08.4\"}, \"event_type\": \"blocked\", \"pii_signals\": [\"ssn_pattern\"], \"policy_tag\": \"hipaa\", \"prompt_hash\": \"de2d4ac0956bd5d3092df19d4681b7a68c36f02db6483e82a00e0658b7ad985b\", \"response_hash\": \"9a2c8ef4268ad422cd0518e9ac2fc9911e427758ece445729071c22a79db73d0\", \"token_count\": 14}]",
+      "body_sha256": "a52c31b4efae1ae2bb6610d81e3f95f7bc32cb724b412ebb5bdb43ca8ce184fc"
+    },
+    {
+      "scenario": "block_mode_allowed",
+      "what": "mode='block' under 'hipaa', a clean prompt: allowed, recorded with its decision",
+      "method": "POST",
+      "path": "/v1/logs/batch",
+      "answered": true,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "474"
+        ]
+      ],
+      "body": "[{\"client_id\": \"0df30f91638843fe972ef35c8af8f801\", \"client_seq\": 4, \"commitment_alg\": \"hmac-sha256\", \"event_id\": \"26b8aa36-6b7c-4ab1-bd57-2c5b4dd3f5e0\", \"event_metadata\": {\"decision\": \"allowed\", \"policy_rules\": []}, \"event_type\": \"interaction\", \"pii_signals\": [], \"policy_tag\": \"hipaa\", \"prompt_hash\": \"4a0a26dfa2da1dfabadb867e6409668b3ac2824f436135d59f9378c7bf914069\", \"response_hash\": \"02703a7597b48e4c9a6133fbbe7034078e857bd4f1f991af31f7afa0805e2cee\", \"token_count\": 11}]",
+      "body_sha256": "3d01d6cb3887603fc003f6145d55efe5ddf344967e61ec2fefaced2a5b4591c9"
+    },
+    {
+      "scenario": "redact_mode_redacted",
+      "what": "mode='redact' under 'gdpr', a prompt carrying an email address",
+      "method": "POST",
+      "path": "/v1/logs/batch",
+      "answered": true,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "630"
+        ]
+      ],
+      "body": "[{\"client_id\": \"0df30f91638843fe972ef35c8af8f801\", \"client_seq\": 5, \"commitment_alg\": \"hmac-sha256\", \"event_id\": \"691f5b84-25b8-4505-b38e-a3f483ae2b69\", \"event_metadata\": {\"blocked_reason\": \"pii\", \"decision\": \"redacted\", \"policy_rules\": [\"pii.email\"], \"ruleset_hash\": \"998de7e3ae678f0a5c47ade7ffeaee1c996b8b132827dbc9b0585d5cf5249cc6\", \"ruleset_version\": \"2026.08.4\"}, \"event_type\": \"redacted\", \"pii_signals\": [\"email\"], \"policy_tag\": \"gdpr\", \"prompt_hash\": \"8a2cf624b82bea5e65b320a702410658a0d48b6d55deda567b5d9740a2342141\", \"response_hash\": \"f57c0eb082af4486b7bde60733a7a0dfb85609942c98023a815efa02c0a70a22\", \"token_count\": 19}]",
+      "body_sha256": "9d01719ad4860d19b09a7c2892339c3378035156c89551b469587aee4ba5fe2d"
+    },
+    {
+      "scenario": "observe_host_exception",
+      "what": "observe mode, the wrapped function raises: an 'exception' event",
+      "method": "POST",
+      "path": "/v1/logs/batch",
+      "answered": true,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "409"
+        ]
+      ],
+      "body": "[{\"client_id\": \"0df30f91638843fe972ef35c8af8f801\", \"client_seq\": 6, \"commitment_alg\": \"hmac-sha256\", \"event_id\": \"8910a0f9-64c3-4f41-a78a-1f71502108aa\", \"event_type\": \"exception\", \"pii_signals\": [], \"policy_tag\": \"hipaa\", \"prompt_hash\": \"f3d611a0359b08a678c13f1dffa86d73e61b3a26c47e3ae2f0ec116fe184d204\", \"response_hash\": \"5c52117a14fe4ec34db04cbb05bf36cc5600c9ee3ad7b76b06e8c5c287612db1\", \"token_count\": 12}]",
+      "body_sha256": "a5d9f1299a1575e99931400fbb1e63ac0e92e4c6ef5e3a8481c7e0669fc6fe34"
+    },
+    {
+      "scenario": "salted_commitment",
+      "what": "a client with a salt sidecar: commitment_alg 'hmac-sha256-salted', agent set",
+      "method": "POST",
+      "path": "/v1/logs/batch",
+      "answered": true,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "444"
+        ]
+      ],
+      "body": "[{\"agent\": \"claude-3-opus\", \"client_id\": \"0df30f91638843fe972ef35c8af8f801\", \"client_seq\": 7, \"commitment_alg\": \"hmac-sha256-salted\", \"event_id\": \"1e22590b-8c17-4396-a789-872fd8e6135a\", \"event_type\": \"interaction\", \"pii_signals\": [], \"policy_tag\": \"hipaa\", \"prompt_hash\": \"696ccc4cfb73051cd85ca2a29bc9f8087e75919f9e3039dcb666d765159a94fb\", \"response_hash\": \"acb2ff33fa72a5e9c2681014277b9e528af730a6e821e194cdc132c8e6a1e803\", \"token_count\": 16}]",
+      "body_sha256": "c3cf53db0ab6e4b99ec8b3220c331b85e70757c12927e2c682d22e15699a3231"
+    },
+    {
+      "scenario": "resend_after_lost_response",
+      "what": "the server read the batch and hung up without answering; the client's spool resent the same event_id",
+      "method": "POST",
+      "path": "/v1/logs/batch",
+      "answered": false,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "410"
+        ]
+      ],
+      "body": "[{\"client_id\": \"0df30f91638843fe972ef35c8af8f801\", \"client_seq\": 8, \"commitment_alg\": \"hmac-sha256\", \"event_id\": \"280188bf-72a5-4854-89d6-d3c322c80a33\", \"event_type\": \"interaction\", \"pii_signals\": [], \"policy_tag\": \"chat\", \"prompt_hash\": \"620710ca88e89d2071db2a07d1fc6b2711e612fca183da8fc6406a80a71b7dc9\", \"response_hash\": \"f27d0cd643f3961ee8043a4797dd1c14066701bac40ef3063011993d79c633b6\", \"token_count\": 21}]",
+      "body_sha256": "6c9c6caa78d69d0d2167fd59241b1c76c984ceb4936b7b2a82e4cee5eddb0604"
+    },
+    {
+      "scenario": "resend_after_lost_response",
+      "what": "the server read the batch and hung up without answering; the client's spool resent the same event_id",
+      "method": "POST",
+      "path": "/v1/logs/batch",
+      "answered": true,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "410"
+        ]
+      ],
+      "body": "[{\"client_id\": \"0df30f91638843fe972ef35c8af8f801\", \"client_seq\": 8, \"commitment_alg\": \"hmac-sha256\", \"event_id\": \"280188bf-72a5-4854-89d6-d3c322c80a33\", \"event_type\": \"interaction\", \"pii_signals\": [], \"policy_tag\": \"chat\", \"prompt_hash\": \"620710ca88e89d2071db2a07d1fc6b2711e612fca183da8fc6406a80a71b7dc9\", \"response_hash\": \"f27d0cd643f3961ee8043a4797dd1c14066701bac40ef3063011993d79c633b6\", \"token_count\": 21}]",
+      "body_sha256": "6c9c6caa78d69d0d2167fd59241b1c76c984ceb4936b7b2a82e4cee5eddb0604"
+    },
+    {
+      "scenario": "org_policy_fetch",
+      "what": "the background refresh of the workspace's sdk_enforcement (org_policy.py)",
+      "method": "GET",
+      "path": "/v1/policies",
+      "answered": true,
+      "headers": [
+        [
+          "Host",
+          "127.0.0.1:50403"
+        ],
+        [
+          "User-Agent",
+          "python-requests/2.34.2"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate, br"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Authorization",
+          "Bearer <api_key>"
+        ]
+      ],
+      "body": "",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

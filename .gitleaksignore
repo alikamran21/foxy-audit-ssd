@@ -1,0 +1,36 @@
+# Reviewed false positives — documentation placeholders, not real secrets.
+# Each line is a gitleaks fingerprint: <commit>:<file>:<rule>:<line>.
+# backend/README.md: "Authorization: Bearer foxy_sk_..." curl examples.
+# contracts/README.md: "https://eth-sepolia.g.alchemy.com/v2/<key>" placeholder.
+afd12056db8a9d0f210e201fcbad773565043805:contracts/README.md:generic-api-key:37
+988329e3e63f32c18c868863ea22e569b096de04:backend/README.md:curl-auth-header:33
+988329e3e63f32c18c868863ea22e569b096de04:backend/README.md:curl-auth-header:34
+988329e3e63f32c18c868863ea22e569b096de04:backend/README.md:curl-auth-header:43
+# docs/sdk/wire-format.md: the example `client_id` in the wire-format JSON sample —
+# 32 hex characters beside the word "client" trip generic-api-key. Documentation,
+# not a key; introduced with the SDK docs in 95320cc (2026-09-08). It kept
+# secret-scan red from that commit to 74e8a3d (#329).
+95320cceaad56678948b59f744f5d017cdd45d61:docs/sdk/wire-format.md:generic-api-key:99
+
+# tests/sale_page/test_c4_controls.py (foxy-sale-page/ until L47; each fingerprint keeps the path its
+# commit had): the parametrised fixtures for
+# `_refuse_if_secret_shaped` — the test that proves collect_evidence.py REFUSES to
+# write an artefact carrying a secret. The flagged value is
+# `aGVsbG93b3JsZGhlbGxvd29ybGQ=`, which is base64 of "helloworldhelloworld";
+# verified by decoding, not by assumption. Its neighbours in the same list were
+# assembled from pieces for exactly this reason ("-----BEGIN " + "RSA PRIVATE" +
+# " KEY-----") and this one was left inline, so generic-api-key matches the
+# literal `PROVIDER_KEY_ENCRYPTION_KEY: <base64>` beside it.
+#
+# TWO fingerprints for ONE string: c05cd7d is the commit as the executor pushed
+# it, 974f47d the same content rebased onto main before merge. A gitleaks
+# fingerprint embeds the commit sha, so a rebase makes a new one and the old
+# entry keeps matching the pre-rebase commit while it is reachable.
+#
+# ⚠ This kept secret-scan red on main from 2026-09-10 to 2026-09-11 and the
+# branch was gated six times without anyone running the repo's OWN scanner over
+# it. Same shape as #329 (95320cc above). `git rm` would not help: the blob is in
+# the history either way, which is what the file's own comment at that fixture
+# says.
+c05cd7df1c55d2b662b8c93693800bbeb5c4e82d:foxy-sale-page/test_c4_controls.py:generic-api-key:611
+974f47db41ed6d2f1acbe8e6ba366e0853618317:foxy-sale-page/test_c4_controls.py:generic-api-key:611

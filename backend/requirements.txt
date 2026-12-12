@@ -1,0 +1,188 @@
+# Backend runtime deps — PINNED to the tested-green versions for reproducible
+# builds (Phase 5 · 5F). Bump deliberately, re-run the suite, then re-pin.
+fastapi==0.139.0
+# FastAPI permits a broad Starlette range — 0.139.0 declares only
+# `starlette>=0.46.0` — so this pin is OURS, not FastAPI's. Pin the tested
+# implementation so a future Starlette release cannot silently change TestClient
+# behaviour in CI.
+#
+# ⚠ 0.49.3 → 1.3.1 is a MAJOR bump, taken 2026-09-11 to close five Dependabot
+# alerts (2 high · 2 med · 1 low). 1.3.1 is the HIGHEST first-patched-version of
+# the five, not the latest release: GHSA-82w8-qh3p-5jfq needs 1.3.1,
+# GHSA-jp82-jpqv-5vv3 1.3.0, GHSA-wqp7/GHSA-x746 1.1.0, GHSA-86qp 1.0.1.
+# Latest is 1.6.0; the extra three minors buy nothing here and are untested.
+#
+# ⚠ The pin moving is why PYSEC-2026-161 (the Host-header URL desync, fixed in
+# 1.0.1) is no longer live in the pinned version. It is still DEFENDED against:
+# the gates read `scope["path"]`, and tests/integration/test_host_header_path_
+# desync.py REPRODUCES 0.49.3's `URL.__init__` rather than importing it, so the
+# guard is exercised on its merits on any installed Starlette. Read that file
+# before relaxing either gate.
+#
+# ⚠ WHAT THE BUMP COSTS, RECORDED SO IT IS NOT REDISCOVERED AS A SURPRISE: 1.3.1
+# emits `StarletteDeprecationWarning: Using httpx with starlette.testclient is
+# deprecated; install httpx2 instead`. A warning today — it fires ONCE at import,
+# and 132 of the 152 integration test files drive TestClient, not all of them
+# (counted; the 20 that do not include test_crypto_secrets.py, test_config_prod.py
+# and test_evm_encoding.py) — and a hard break whenever Starlette
+# actually drops httpx. TAKEN 2026-09-20 (#355): requirements-test.txt pins
+# `httpx2`, ci.yml installs that file, and the full suite passed on httpx2 with
+# httpx absent. The warning above no longer fires. This pin is unchanged.
+starlette==1.3.1
+uvicorn[standard]==0.49.0
+sqlalchemy==2.0.51
+psycopg[binary]==3.3.4
+alembic==1.18.5
+pydantic==2.13.4
+pydantic-settings==2.14.2
+python-dotenv==1.2.2
+google-generativeai==0.8.6
+stripe==15.3.0
+jinja2==3.1.6
+slowapi==0.1.10
+bcrypt==5.0.0
+itsdangerous==2.2.0
+# PDF passport renderer — lazy-imported, and bounded (minor-pinned) rather than
+# exact-pinned because NOTHING IN THIS REPO EXERCISES THE REAL RENDERER.
+#
+# ⚠ CORRECTED 2026-09-11. This line used to say weasyprint is "NOT installed in
+# the CI/test venv". It is: ci.yml's backend-integration job runs
+# `pip install -r backend/requirements.txt`, which installs it, and the local
+# test venv has it too. What is missing is not the package but the GUARANTEE —
+# tests/integration/test_passport_render.py drives the SUCCESS direction through
+# a `types.ModuleType("weasyprint")` stub, and its real-render test SKIPS on any
+# host where the native stack works. So a green suite on any platform says
+# nothing whatever about a weasyprint layout bump.
+#
+# ⚠ pip-audit reports PYSEC-2026-2034 against 63.1 (fixed in 68.0): urllib follows
+# a redirect without re-running a CUSTOM url_fetcher, so an SSRF allowlist can be
+# bypassed on the second hop. Triaged 2026-08-30 (#262). NOT APPLICABLE here —
+# routers/passport.py now installs `_passport_url_fetcher`, which accepts ONLY
+# `data:` URIs. urllib resolves those in-process, so there is never a first hop
+# to be redirected off. Every other scheme raises before `urlopen` is reached.
+#
+# ⚠ What WAS live at 50afee9 is not this advisory but a plain SSRF the advisory
+# would have distracted from: the default fetcher was in use with no allowlist at
+# all, and a CSS injection through the customer-chosen `org.name` let a customer
+# choose the URL. Fixed, with the evidence, in tests/integration/
+# test_passport_css_injection.py — read that before touching either guard.
+#
+# ⚠ ONE OPEN DEPENDABOT ALERT, AND IT IS STILL NOT ENOUGH TO MOVE THIS PIN.
+# GHSA-jf6q-chmf-3h3v (CVE-2026-55073, MEDIUM) is first patched in 70.0, i.e.
+# SEVEN majors of layout engine on the document an auditor is handed. Re-examined
+# 2026-09-11 alongside the other three bumps and deliberately left at <64,
+# because the bump cannot be verified from anywhere available:
+#
+#   · the local test venv has weasyprint 63.1 AND, since 2026-09-20, a native
+#     stack that loads: the OSError 0x7e on libgobject-2.0-0.dll was the DLL
+#     search path, not a missing GTK (CPython on Windows does not consult PATH
+#     for a DLL's own dependencies). With
+#         WEASYPRINT_DLL_DIRECTORIES=C:/Users/<you>/gtk3/bin
+#     set, `HTML(string=...).write_pdf()` renders here, and the live tier of
+#     tests/integration/test_passport_render.py runs on this box (#374).
+#     Without the variable that tier still SKIPS — so a bump verified here
+#     must be run with it set, or the verification is of a stub;
+#   · the Docker daemon that would run the production image was not running
+#     when this was re-examined;
+#   · and CI cannot stand in, for the reason in the CORRECTED note above — the
+#     suite stubs the renderer and skips the live path.
+#
+# Renders on record: the manual one in the production image during the §12
+# sweep (5 pages, four @page margin boxes), and the local six-page render of
+# 2026-09-20 with the variable set. Bump it as its own phase that renders a
+# before/after passport PDF - locally with the variable, and in that image;
+# a working Passport beats a closed medium.
+#
+# ⚠ AND 70.0 WOULD NOT CLOSE EVERYTHING ANYWAY. GHSA-jhhc-3hcp-qhm5
+# (CVE-2026-49452, MEDIUM) has NO fixed version in OSV as of 2026-09-11, so it
+# is open at 63.1 and open at 70.0 alike. Checked so nobody re-derives it while
+# arguing the bump is a clean sweep.
+#
+# ⚠ TRIAGED FOR APPLICABILITY 2026-09-20 (#262), against routers/passport.py:672
+# — the ONE render call — and pinned in tests/integration/
+# test_passport_css_injection.py::test_the_render_call_uses_none_of_the_channels…
+#   · GHSA-jf6q-chmf-3h3v = PYSEC-2026-3940 (fix 70.0): `write_pdf(stylesheets=)`
+#     and `write_pdf(xmp_metadata=)` ignore the document's url_fetcher. NOT
+#     APPLICABLE — the call passes neither; every stylesheet is inline.
+#   · GHSA-jhhc-3hcp-qhm5 = PYSEC-2026-3412 (no fix): CSS injection through the
+#     HTML `background=` attribute when `presentational_hints=True`. NOT
+#     APPLICABLE — the flag is left at its default False, and the template is
+#     Jinja-autoescaped so no customer string lands in an attribute unescaped.
+#   · PYSEC-2026-2034 (fix 68.0): the redirect case above. NOT APPLICABLE.
+# So pip-audit exits 1 on this file with three findings, none reachable. ⚠ AND
+# DEPENDABOT CANNOT BE THE ORACLE FOR THIS LINE: GitHub marked GHSA-jf6q-chmf-3h3v
+# `fixed` at 2026-09-11T15:58Z, the hour 00d2e22 was pushed, though this pin did
+# not move — it does not evaluate a range specifier. 0 open alerts on GitHub means
+# "0 among the pins it can read"; run pip-audit.
+#
+# Dependency-clean if and when it is taken: 70.0 needs Pillow>=9.1.0 (we pin
+# 13.0.0) plus pydyf/tinycss2/cssselect2/tinyhtml5/Pyphen/fonttools/cffi, none
+# of which anything else here constrains.
+weasyprint>=62,<64
+# Public-chain anchoring (Phase 3 A1). Only needed for anchor_provider=evm; the
+# import is lazy so the app + the 'stub' provider run fine without it installed.
+web3==7.16.0
+# Google SSO — verify Google ID tokens server-side for "Sign in with Google".
+# (Already resolved transitively via google-generativeai; pinned explicitly here.)
+google-auth==2.55.1
+# Fernet envelope for customer-supplied (BYOK) provider API keys — app/crypto_secrets.py.
+#
+# ⚠ 46.0.1 → 50.0.0 on 2026-09-11, closing all SEVEN open Dependabot alerts
+# (4 high · 2 med · 1 low). 50.0.0, NOT 49.0.0: GHSA-g6cj-pr64-35w5 /
+# CVE-2026-69247 (HIGH, PYSEC-2026-3552) is first patched in 50.0.0, and a bump
+# to 49.0.0 leaves it open. The other six are first patched at 46.0.5, 46.0.6,
+# 46.0.7, 48.0.1 and 49.0.0 (×2). 50.0.1 exists; 50.0.0 is the minimum that
+# clears the set, and this pin is load-bearing for the KEK envelope.
+#
+# ⚠ THE REACHABILITY ANALYSIS BELOW IS KEPT ON PURPOSE. It was done for
+# PYSEC-2026-36 (the non-contiguous-buffer overflow in `Hash.update()`, fixed in
+# 46.0.7 and therefore moot at this pin) and cost a day. It is not moot as a MAP:
+# it says where cryptography is and is not used, which is what the next advisory
+# triage starts from. Checked 2026-08-30 (#262), re-read against 50.0.0:
+#
+#   1. `crypto_secrets.py` is the ONLY cryptography call site in the repo
+#      (Fernet/MultiFernet). Both directions pass a fresh contiguous `bytes`:
+#      `envelope.encode("utf-8")` on encrypt, `str(token).encode("utf-8")` on
+#      decrypt.
+#   2. The chain does NOT hash with this library at all. `chain.py`,
+#      `sdk/hashing.py` and `verifier/foxy_verify.py` all use stdlib
+#      `hashlib`/`hmac`, always on `<str>.encode("utf-8")`. A cryptography bump
+#      therefore cannot move a chain hash — the one property a customer verifies.
+#   3. No `memoryview`, `[::-1]` or `.getbuffer()` exists anywhere in
+#      `backend/app`, `sdk/src` or `verifier`.
+#   4. Across the whole installed dependency tree, the only `hashes.Hash(…)
+#      .update(…)` outside cryptography itself is google-auth's
+#      `transport/_custom_tls_signer._compute_sha256_digest`, which feeds
+#      `ctypes.string_at(...)` — contiguous — and is only reached on the Google
+#      mTLS client-certificate path this deployment never configures.
+cryptography==50.0.0
+
+# Avatar upload (P6c) — the first file-upload surface in this backend.
+# python-multipart is what lets FastAPI parse multipart/form-data at all; without
+# it an UploadFile parameter raises at import time, not at request time.
+#
+# ⚠ 0.0.20 → 0.0.31 on 2026-09-11, closing all SEVEN open Dependabot alerts
+# (3 high · 1 med · 3 low), first patched at 0.0.22, 0.0.26, 0.0.27, 0.0.30 (×3)
+# and 0.0.31. 0.0.31 is the minimum that clears the set; latest is 0.0.32.
+# Every one of the seven is a multipart PARSER defect, and the avatar upload is
+# this backend's only multipart surface — so they are reachable, unlike the
+# cryptography set above, and the version floor is the whole mitigation.
+python-multipart==0.0.31
+# Pillow is a SECURITY control here, not a convenience: every upload is decoded
+# and re-encoded, which is what proves the bytes are an image and destroys
+# anything embedded alongside the pixels. Exact-pinned like the rest.
+#
+# 13.0.0 since 2026-10-21 (#594), the release that closes the nine Dependabot
+# advisories this pin had. The upload (upload_avatar in routers/account.py)
+# opens with formats= PNG, JPEG and WebP. What 13.0.0 does at Image.open,
+# measured one process per case: the PNG and JPEG openers, and the JPEG
+# opener's MPO, parse the header and set aside nothing (a 12000 x 12000 header,
+# +1 to 2 MB of commit); libwebp sets aside a WebP's canvas, two buffers of
+# width x height x 4 bytes (4097 x 4097, about 130 MB; 12000 x 12000, about
+# 1100 MB), and Pillow refuses there only a header over twice MAX_IMAGE_PIXELS.
+# So a WebP's size is read from its header before Image.open (#598), and before
+# load() the upload refuses an MPO, a side over 2048 px and a header over
+# MAX_IMAGE_PIXELS (#596); tests/integration/test_account_avatar.py holds all
+# of them. Whether the upload's convert("RGBA") reaches GHSA-v9pv-5gc8-w2m6,
+# fixed in 13.0.0, is not established.
+pillow==13.0.0

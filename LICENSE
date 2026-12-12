@@ -1,0 +1,159 @@
+Foxy Audit — Source-Available License (open core)
+
+Copyright (c) 2026 Foxy Audit Contributors
+
+This repository is OPEN CORE. One subtree is MIT-licensed and everything else is
+proprietary and source-available. Read "MIT-licensed components" first: if the
+file you are looking at is listed there, the MIT terms govern it and the
+restrictions in this file do not apply to it.
+
+
+MIT-LICENSED COMPONENTS
+-----------------------
+
+  sdk/        the foxy-audit Python SDK, published on PyPI  -> sdk/LICENSE
+
+That is the whole list. The MIT terms in sdk/LICENSE grant use, copy,
+modification, distribution, sublicensing and sale, to anyone, with the copyright
+notice retained. That is deliberate: the SDK is the code that runs inside a
+customer's own process, and the published claim that its hashing and
+PII-detection logic can be read and checked rather than taken on trust depends
+on it (Privacy Policy §16, Trust Centre §11).
+
+
+THE VERIFIER — PROPRIETARY, WITH AN EXPLICIT USE GRANT
+------------------------------------------------------
+
+  verifier/                            -> verifier/LICENSE
+  backend/app/bundled/foxy_verify.py   a byte-identical vendored copy of
+                                       verifier/foxy_verify.py, shipped inside
+                                       every foxy-audit-export.zip
+  backend/app/bundled/LICENSE.txt      a byte-identical vendored copy of
+                                       verifier/LICENSE, shipped inside every
+                                       foxy-audit-export.zip as LICENSE.txt
+
+⚠ THE THIRD LINE IS NOT A FORMALITY. Without it, the licence file added to
+every export in 2026-09-12's second round sat under the backend/ no-distribution
+blanket below -- so by this file's own text, the document stating the recipient's
+rights was the one thing in the archive they had no right to receive. A grant
+that cannot travel with the thing it grants is not a grant.
+
+⚠ READ verifier/LICENSE BEFORE ASSUMING EITHER WAY. The verifier is NOT MIT and
+is NOT open source. WHICH TERMS COVER IT DEPENDS ON HOW YOU CAME BY IT:
+
+  - IF YOU HOLD A FOXY AUDIT EXPORT, the verifier is NOT covered by the blanket
+    restriction below. It carries its own limited grant, verifier/LICENSE
+    Section 2, because it ships to customers and to their auditors inside the
+    export archive: you may run it, read it, keep it as long as you keep the
+    evidence, modify your copy to run it in your own environment, and pass it
+    on with an export to your auditors and regulators. What you may not do is
+    redistribute it detached from an export, sell it, offer it as or within a
+    service, or publish a modified version.
+
+  - IF YOU HOLD THIS SOURCE TREE BUT NO EXPORT, see the paragraph below that
+    begins with those same words:
+    for you the verifier IS covered by the blanket restriction below, on the
+    same read-and-evaluate terms as the rest of the tree.
+
+The previous version of this file said the verifier was "not covered by the
+blanket restriction" flatly, and then thirteen lines later said that for a
+source-only holder it was. Both were true of different people; neither said so.
+
+⚠ THAT GRANT IS DRAFT — NOT LEGALLY REVIEWED, and it is load-bearing. Delete it
+and customers receive a file inside their own export with no licence at all,
+which is what the root MIT licence used to prevent. If you narrow it, narrow it
+knowingly.
+
+IF YOU HOLD THIS SOURCE TREE BUT NO EXPORT, verifier/LICENSE Section 2 does not
+reach you -- it grants to holders of a Foxy Audit export. You are not left with
+nothing: for you, and for you only, the verifier is covered by EVERYTHING ELSE
+below, on the same read-and-evaluate terms as the rest of this repository.
+Section 2 is an ADDITIONAL grant to the people who are handed the tool inside an
+archive, not a replacement for the source-available terms, and the two do not
+conflict: nothing in Section 2 is narrower than what the paragraph below already
+allows.
+
+
+EVERYTHING ELSE
+---------------
+
+All other parts of this repository — including but not limited to backend/,
+foxy-dashboard/, foxy-adminpage/, foxy-sale-page/, desktop/, contracts/, demo/,
+deploy/ and docs/ — are the proprietary property of Foxy Audit Contributors and
+are made available as source for evaluation, review, security audit and
+reference only.
+
+You may read this code and run it for the purpose of evaluating or auditing the
+Foxy Audit Service. You may not copy, modify, merge, publish, distribute,
+sublicense or sell it, or create derivative works from it, without prior written
+permission. Nothing here transfers any right, title or interest in it.
+
+No trademark rights are granted by this file or by the MIT License. "Foxy Audit"
+and the fox mark are unregistered marks of Foxy Audit Contributors.
+
+
+WHY THIS FILE IS NOT MIT ANY MORE (issue #318, reversing #193)
+--------------------------------------------------------------
+
+Until 2026-09-12 this file was the MIT License over the whole tree. Issue #193
+had settled that on a four-to-one count — root LICENSE, sdk/pyproject.toml, the
+published PyPI metadata and Privacy Policy §16 all said MIT, and only the README
+said otherwise.
+
+NONE OF THOSE FOUR SOURCES WAS A CONTRACT. Issue #318 read the three accepted
+customer documents against the licence for the first time, and all three
+contradicted it: MSA §9 ("the SDK's underlying non-open-source components"),
+ToS §8 ("these Terms grant you no rights to our intellectual property") and
+ToU §4 ("you may not copy, reproduce, republish... without our prior written
+permission"). A licence that grants the world the right to sell the backend
+cannot coexist with a signed agreement saying the customer gets nothing. The
+contracts win, because a document with a signature on it is the one that binds.
+
+This is a reversal of #193 on new evidence, not drift from it.
+
+THE NARROWING IS FORWARD-ONLY, AND ONLY PART OF IT WAS EVER AT RISK. Every
+version of foxy-audit already published to PyPI stays MIT permanently — MIT is
+irrevocable for a version already released, and nothing here attempts to take
+that back.
+
+The other side is narrower than the first draft of this file claimed. What is
+ESTABLISHED: this repository and its predecessor are private on GitHub, and
+the only Foxy Audit package ever published to a public index is the SDK, so
+the backend, dashboard, admin console and verifier were never distributed
+under the root MIT by any channel we operate. What is NOT established, and
+was previously written here as though it were: that NO OUTSIDER HAS EVER
+RELIED ON IT. Nobody has audited every clone, fork, contractor handoff or
+screen-share of this tree, and MIT does not require a recipient to announce
+themselves. Anyone who did lawfully receive a copy under the old root MIT
+keeps that grant for that copy; this file is forward-looking only and does
+not purport to withdraw it. The practical exposure is believed to be nil and
+the change was made on that basis -- but it is a judgement, not a
+verification, and it should not be repeated as a fact.
+
+WHAT IT COST, RECORDED RATHER THAN SMOOTHED OVER. The verifier could have stayed
+MIT and kept its "open-source" name. Taking it proprietary means an auditor can
+run the verifier but can no longer republish it, so the tool cannot outlive Foxy
+Audit in a stranger's hands. That narrows the "verify without trusting Foxy"
+proposition this product is sold on. It was put to the owner with the cost
+stated and chosen deliberately over the alternative.
+
+
+NO WARRANTY
+-----------
+
+In this Section, "the Software" means everything in this repository that this
+file governs, taken together and in any part: the proprietary,
+source-available code described above and the verifier described above. It
+does NOT extend to sdk/, which is licensed under sdk/LICENSE and carries that
+licence's own warranty disclaimer. This definition exists because the MIT
+paragraph that used to define the term was removed with the rest of MIT, and
+a disclaimer whose subject is undefined is the one clause you cannot afford
+to leave loose.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

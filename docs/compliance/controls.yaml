@@ -1,0 +1,1035 @@
+# docs/compliance/controls.yaml — what Foxy DOES, and what records it leaves
+#
+# C4 of foxy-extras/done/compliance-program-v2.md. The companion to crosswalk.yaml:
+# that file is organised by CLAUSE and asks "is this requirement discharged";
+# this one is organised by CONTROL and asks "does anything actually run, and
+# does it leave a record nobody had to remember to make".
+#
+# ⚠ READ docs/compliance/README.md FIRST. Three definitions there are settled and
+# this file does not get to fork them:
+#
+#   1. `control` vs `evidence`. A control is what Foxy DOES; EVIDENCE IS WHAT AN
+#      OUTSIDE PARTY COULD OBTAIN AND INSPECT. backend/app/rls.py is a control
+#      whose evidence is null, because nobody outside can look at it. "evidence:
+#      null is common here and is the honest answer. Do not fill it in with a
+#      file path to make a row look better." Every `evidence_produced: null`
+#      below is that answer, deliberately.
+#   2. A published commitment is a control and is never a `gap` ([[#305]]). How
+#      much of a clause it discharges is a notes question, never a status one.
+#   3. Nothing is `met`, and nothing here earns one. `met` requires named
+#      evidence a third party could inspect; the artefacts that would carry it —
+#      a BAA, a restore test a third party could inspect, an auditor's opinion —
+#      do not exist. (The two restore drills, of database dumps on 2026-10-13 and
+#      2026-10-20, are logged in this private repository; no snapshot has ever
+#      been restored.)
+#
+# ⚠ THIS FILE IS GUARDED. tests/sale_page/test_c4_controls.py fails the build on a
+# crosswalk_rows id that does not resolve, on a status stronger than every row it
+# cites, on a criterion number that is neither a real crosswalk clause nor
+# declared missing, on a self_evidencing claim naming a collector that does not
+# exist, and on any tally in meta that does not match a recount. The tallies are
+# DERIVED BY PARSING and so is the guard's recount — no number in this file was
+# typed by a person. What the guard cannot do is listed in meta.what_the_guard_
+# cannot_check, because a guard that is not described is read as wider than it is.
+
+meta:
+  phase: "C4 — controls that self-evidence"
+  written: "2026-09-10"
+  verified_against: "510351d"
+  plan: "foxy-extras/done/compliance-program-v2.md — Phase 6"
+
+  how_to_read_status: >-
+    The three words are graded on WHAT OPERATES AND WHAT IS RECORDED, not on
+    what is intended. The plan's rule, and it is deliberately harsh: if a control
+    cannot produce evidence without someone remembering to produce it, it is
+    `not-started`. That test is the whole difference between this file and twenty
+    controls copied out of a SOC 2 template, all marked implemented, none
+    producing anything. The owner applied it to every control on 2026-10-13
+    ([[#496]]), even where it lowers a grade, so `partial` below never covers a
+    control that needs someone to remember it.
+    crosswalk.yaml grades a CLAUSE by its own vocabulary (docs/compliance/README.md):
+    a row can be `partial` over a control this file grades `not-started`, because
+    a real control that does real work is `partial` there whether or not anything
+    records it.
+
+  status_vocabulary:
+    implemented: >-
+      The control operates today AND a record of its operation accumulates
+      without anyone remembering to make one. In this repository that means CI:
+      its jobs run on pushes to main, on pull requests and every month, as
+      `evidencing_vocabulary.ci` below says job by job, and its run history is a
+      dated record. Eight controls below are `implemented` and every one of them
+      is `evidencing: ci`.
+    partial: >-
+      The control is real, runs without anyone remembering it, and does real work,
+      but it covers only part of what it is for, or its record does: the code
+      paths and not the deployed configuration (C-002), a merge and not its
+      approval (C-009), scans that report and never block (C-013), keys
+      encrypted under a KEK on the same host (C-014), a nightly dump whose record
+      stays on the VM (C-017). Until 2026-10-20 this
+      also named a second shape, a control defined and never exercised
+      (incident-response.md); the owner's rule of 2026-10-13 ([[#496]]) grades
+      that `not-started`, and C-019 moved with it.
+    not-started: >-
+      No control — or a plan for one, or a blocked path, or a habit that nothing
+      enforces. ⚠ A PLAN FOR A CONTROL IS NOT A PARTIAL CONTROL, and neither is a
+      script nobody runs. C-022 is `not-started` WITH a working collector, because
+      the collector only produces a record when a person types the command, which
+      is exactly what the rule above excludes. ⚠ C-010 was in that sentence and is
+      not any more: `alembic upgrade head` in the integration conftest enforces
+      its property in every run of `backend-integration` (a pull request that
+      changes the backend, the monthly run, a dispatch), so the record accumulates
+      whether or not anyone runs the collector. The collector still reads more than CI proves — see the
+      row's notes.
+
+  evidencing_vocabulary:
+    ci: >-
+      GitHub Actions produces the record with no human in the loop, and not every
+      job on every event. The secret scan, the dependency and pip-audit scans and
+      the desktop modules run on every push to main and every pull request.
+      Every other job runs on a pull request (the integration job when it changes
+      backend/, sdk/ or ci.yml), in the monthly run (the 1st of each month, 02:17
+      UTC, every job, no path gate) and on dispatch, never on a push:
+      `backend-integration` and `dast-scan` since [[#357]] (b828e4e, 2026-09-22),
+      and `sdk-and-chain` (the SDK, testbed, dataset, backend hermetic, verifier,
+      dashboard, admin, checkout and demo guards) and the sale-page guards since
+      L69 (the owner, 2026-11-19). A merge here is a push of a SHA, so between
+      monthly runs their record is MAIN's gate, which runs the full integration
+      suite (ci.yml, THE MINUTES PLAN, point 4) and every one of the guard suites
+      (L69) before every merge, and leaves no CI record. And a push that changes
+      only `docs/**` or Markdown runs no job at all: #357 put both in the push
+      trigger's paths-ignore, reversing [[#322]] (1e1f033), and the monthly run is
+      what covers them. The owner kept this on 2026-10-20 rather than spend more
+      minutes.
+    on-demand-script: >-
+      docs/compliance/scripts/collect_evidence.py emits a dated JSON artefact when
+      run. Reproducible and parsed rather than asserted — and NOT automatic.
+    none: No mechanism produces a record of this control operating.
+    blocked: >-
+      A mechanism is possible in principle and cannot be built from here. See
+      meta.blocked_by_infrastructure.
+
+  team: >-
+    Two people: the owner and one other person, matching
+    docs/compliance/incident-response.md §5 ("The team is two: the owner (Ali)
+    and one other person"). `performed_by` uses `owner`, `other-person`, `either`
+    for a control either can perform, and `github-actions` where the performer is
+    the CI runner — in which case `reviewed_by` names the person who is supposed
+    to look at the result, and several of those honestly say nobody does.
+
+  blocked_by_infrastructure: >-
+    ⚠ Three controls carry `evidencing: blocked`: C-003, C-015 and C-017. The
+    part of each that is blocked needs rights on the GCP project hosting the
+    production VM, and nobody here holds GCP project admin ([[#310]]). The three
+    admin steps [[#302]]'s Secret Manager path requires (enabling the API,
+    creating the secrets, and changing the VM's service-account scopes, the last
+    of which also needs a stopped instance) cannot be performed; C-017's
+    snapshots can be listed only from GCP, and the VM cannot see them; and the
+    half of C-003 that would make it a proof (keys GCE can grant outside
+    authorized_keys, its notes say) is a GCP-side reading. Part of it may be
+    readable from the VM's metadata server, but no such reading is recorded, so
+    C-003 stays `blocked` until one is ([[#496]], rework 1). ⚠ A SHELL ON THE VM
+    IS NOT WHAT BLOCKS THEM. The owner has one, as devops: the cut-over ran
+    there, and so did the 2026-10-12 and 2026-10-13 backup blocks
+    (foxy-extras/done/backup-cron.md). Until 2026-10-13 this paragraph said the
+    team held neither a shell nor GCP admin and named C-016 among the blocked;
+    re-checking C-016 needs only that shell, so its `evidencing` is now `none`.
+    **Blocked is blocked, not partial**: C-015 is the remedy with no path to it
+    and is `not-started`, not `partial`, and no script is written for a control
+    that could not run. C-017 is `partial` because its dump half runs nightly
+    from cron without anyone remembering it; what is blocked is the snapshot
+    half. C-003 and C-016 were `partial` on one measurement each, which nobody
+    repeats; under the owner's rule they are `not-started` ([[#496]]). ⚠ The account-ownership facts behind [[#310]] are
+    register-only by the owner's decision and are deliberately not restated here
+    or in any other artefact.
+
+  what_the_guard_cannot_check:
+    - >-
+      ⚠ It cannot verify that a SOC 2 criterion number EXISTS. The AICPA Trust
+      Services Criteria are a paywalled PDF and are not in this repository, so
+      `criteria_with_no_crosswalk_row` is checked for TSC-shaped spelling and for
+      not colliding with a criterion a row already carries — nothing more. A
+      well-formed invention would pass. The defence against that is the plan's
+      rule, which is a discipline and not a test: **never invent a TSC criterion
+      number.** Every criterion named below was read out of crosswalk.yaml's own
+      SOC2 rows by parsing.
+    - >-
+      It cannot tell whether a control actually operates in production. It reads
+      this repository. `C-017`'s nightly backup was confirmed installed in
+      devops' crontab on the production VM on 2026-10-12, by hand
+      (foxy-extras/done/backup-cron.md, B1), and NOTHING IN THIS REPOSITORY
+      CAN CONFIRM IT STILL RUNS: on the VM the worker's backup alarm ([[#309]])
+      reads the newest dump every hour; here nothing does. That is recorded in
+      the control's notes rather than smoothed into its status.
+    - >-
+      It cannot tell whether a CI run passed. `evidencing: ci` asserts that a
+      record is produced, not that the record is green.
+    - >-
+      ⚠ IT READS A COLLECTOR'S `reading` ONLY WHERE THAT READING STATES A
+      CHECKABLE INVARIANT, AND UNTIL 2026-09-11 IT READ NONE OF THEM. Rules 1-6
+      all check this YAML; the three collector tests check that a collector runs,
+      writes inside evidence/controls/, and refuses a secret, and NOT ONE of them
+      opened the output. Three defects lived in that gap: a `reading` promising
+      `findings_verdict_rests_on` "on every step" while 36 of 38 steps carried a
+      bare null, an invariant naming `len(files_not_parsed)` on a key emitted as
+      null, and `rows_cited_by_a_control` counting ids that are not rows.
+      test_c4_controls.py rule 7 now holds the named invariants of all four
+      readings against the artefacts the collectors actually emit, and rule 8
+      exercises the cross-module walk on the shapes a clean tree never presents.
+      ⚠ THE
+      RESIDUAL LIMIT: a `reading` is a PARAGRAPH, and only the invariants
+      enumerated in that test are asserted. Adding a sentence to a reading adds
+      no check. The rest of it is prose, and prose is read by a person.
+    - >-
+      It cannot check readiness.md's prose. It recounts readiness.md's status
+      table against this file and fails on a mismatch, and it fails on a SOC 2
+      claim stronger than the one trust.html states — the rest of that document
+      is unguarded, and readiness.md says so in its own first section. ⚠ That
+      includes a hand-written `met` in readiness.md's own §3 tables: the zero-met
+      guard reads crosswalk.yaml plus readiness.md's calibration SENTENCE, and the
+      table recount matches only rows keyed by a control id, so a `met` typed into
+      the per-criterion table passes. Measured by mutation, not assumed.
+    - >-
+      It cannot check the PROSE beside a criterion in criteria_with_no_crosswalk_
+      row. `covered_by` is now held against the controls that declare the
+      criterion, in both directions, so a wrong id fails; `why_it_matters` is a
+      sentence, and one naming the right id while describing a different control
+      would still pass. Five of six of those sentences were wrong before this was
+      measured, and the ids were wrong with them. ⚠ AND THE MIRROR CHECKS
+      AGREEMENT, NOT TRUTH: both fields edited to say the same wrong thing pass
+      it. CC1.1 was that case after the ids were corrected — `covered_by:
+      [C-020]` mirrored by C-020 declaring CC1.1, green both ways, over prose
+      claiming only that C-020 "touches the CC1 series". Reading the sentence is
+      the check, and it is a person's job.
+
+  tallies:
+    # ⚠ DERIVED, NEVER HAND-COUNTED. test_c4_controls.py recomputes every number
+    # in this block from the lists below and fails on a mismatch. The compliance
+    # folder has been wrong about a hand-typed count before — README.md's own
+    # 60/40/5 went stale the day it was written — and that is why the recount is
+    # a test rather than a habit.
+    controls: 22
+    by_status:
+      implemented: 8
+      partial: 5
+      not-started: 9
+    by_evidencing:
+      ci: 12
+      on-demand-script: 1
+      none: 6
+      blocked: 3
+    self_evidencing: 13
+    crosswalk_rows_cited: 58
+
+  criteria_with_no_crosswalk_row:
+    # ⚠ SAY THE ROW IS MISSING; NEVER INVENT A CRITERION NUMBER. Each of these is
+    # a SOC 2 criterion a control below covers, or fails to cover, where
+    # crosswalk.yaml has no row at all. Confirmed by parsing: the fifteen SOC
+    # rows are SOC2-001..014 on CC6.1, CC6.6, CC6.7, CC6.8, CC7.2, CC7.3, CC8.1,
+    # CC9.2, A1.2, A1.3, C1.1, C1.2, CC4.1, CC2.1, plus SOC1-001 not-applicable.
+    #
+    # ⚠ `covered_by` IS THE MIRROR OF EACH CONTROL'S `covers_criteria_with_no_row`
+    # AND THE GUARD NOW HOLDS BOTH DIRECTIONS. It was written by hand and named the
+    # wrong control in five of six entries — CC6.2/CC6.3 said C-016 (a secrets-file
+    # permission) beside prose about offboarding, CC1.1 said C-017 (a backup)
+    # beside prose about board oversight, CC7.1 said C-004 (which scans nothing),
+    # CC3.1 said C-019 beside a sentence describing C-021. Every id here is now
+    # exactly the set of controls declaring that criterion below, and
+    # test_c4_controls.py fails on any disagreement in EITHER direction.
+    # An empty list is a real answer: it means nothing in this register bears on
+    # the criterion at all, which for CC3.1 and CC1.1 is the whole finding.
+    # ⚠ CC1.1 EMPTIED 2026-09-10 (round 3). Round 2 corrected its id from C-017
+    # to C-020 and left an id there; the prose only ever claimed C-020 "touches
+    # the CC1 series", which is not coverage of "commitment to integrity and
+    # ethical values". The mirror passed both times, because both fields were
+    # edited together — agreement is what it checks, and truth is not.
+    - criterion: "A.8.8"
+      regime: ISO_27001
+      about: "Management of technical vulnerabilities — information about technical vulnerabilities shall be obtained and appropriate measures taken."
+      why_it_matters: >-
+        C-012 and C-013 cite SOC2-004 alone. ISO-003 (A.5.19, supplier
+        relationships) is about PROCESSES for supplier security and citing it for
+        a scanner would be an over-reach, so it is not cited — and A.8.8, the
+        control that is actually about this, has no row.
+      covered_by: [C-012, C-013]
+    - criterion: "CC6.2"
+      regime: SOC2
+      about: "Registration and authorization of new internal and external users before issuing credentials."
+      why_it_matters: >-
+        C-004 — access provisioning, modification and removal — is `not-started`,
+        and the criterion it would fail against does not exist.
+      covered_by: [C-004]
+    - criterion: "CC6.3"
+      regime: SOC2
+      about: "Authorization, modification and REMOVAL of access, based on roles and least privilege."
+      why_it_matters: >-
+        C-004 again, and removal is the half that bites a two-person team: there
+        is no offboarding step anywhere, and no row asks for one.
+      covered_by: [C-004]
+    - criterion: "CC7.1"
+      regime: SOC2
+      about: "Detection of configuration changes that introduce new vulnerabilities."
+      why_it_matters: >-
+        C-012 and C-013 — the SBOM and the Trivy/pip-audit scans — reach the
+        dependency half of this on every push to main and every pull request.
+        Nothing watches deployed configuration, and CC7.2 (SOC2-005) is about
+        anomalies in operation rather than about configuration drift, so citing
+        it would overreach.
+      covered_by: [C-012, C-013]
+    - criterion: "CC1.1"
+      regime: SOC2
+      about: "The entity demonstrates a commitment to integrity and ethical values."
+      why_it_matters: >-
+        ⚠ NO CONTROL HERE BEARS ON THIS CRITERION, AND `covered_by` NOW SAYS SO.
+        It said `[C-020]` while this sentence claimed only that C-020 — security
+        awareness training — "touches the CC1 series at all". Touching the series
+        is not covering the criterion: CC1.1 is commitment to integrity and
+        ethical values, and C-020 is `not-started` and would, implemented, be a
+        training record. The list asserted an attribution the prose declined to
+        make, which is CC3.1's shape below with the fields swapped. The rest of
+        the series — governance, board oversight, organisational structure,
+        competence, accountability — has no row and no control either. For a
+        two-person company with no board, several CC1 criteria will be answered
+        by management assertion rather than by a control, and an assessment that
+        does not say so in advance will be surprised by it.
+      covered_by: []
+    - criterion: "CC3.1"
+      regime: SOC2
+      about: "The entity specifies objectives to enable the identification and assessment of risk."
+      why_it_matters: >-
+        ⚠ AN EMPTY `covered_by`, AND THAT IS THE FINDING — one of the two entries
+        here that carry one, CC1.1 above being the other.
+        The CC3 series is risk assessment, and no formal risk assessment exists —
+        not for the entity, and (per SOC2-008's own notes) not for any vendor. No
+        control in this file bears on it. The nearest thing that exists is C-021,
+        which publishes the sub-processor roster SOC2-008 (CC9.2) asks for — it
+        identifies vendors and assesses none of them, which is a different
+        criterion answered, not this one partly answered.
+      covered_by: []
+
+controls:
+
+  # ── access, isolation, authentication ──────────────────────────────────────
+
+  - id: C-001
+    name: "Per-organisation row-level isolation"
+    what_it_does: >-
+      PostgreSQL row-level security isolates every tenant table by org, with the
+      customer and admin surfaces split into separate ASGI applications
+      (backend/app/rls.py, backend/app/main.py). API-key and session auth decide
+      which org a request is.
+    performed_by: github-actions
+    reviewed_by: either
+    frequency: "Every request. Re-verified by `backend-integration` on a pull request that changes the backend, in the monthly run and on dispatch, never on a push, and by MAIN's gate before every merge."
+    evidence_produced: >-
+      The `backend-integration` CI job's run record — tests/integration/test_rls.py,
+      test_rls_visibility.py and test_isolation.py run against a real Postgres with
+      `alembic upgrade head` applied first.
+    evidence_lands: "GitHub Actions run history for foxyaudit-devtool (repository access required)."
+    third_party_inspectable: false
+    evidencing: ci
+    self_evidencing: true
+    crosswalk_rows: [SOC2-001, HIPAA-009, ISO-002]
+    status: implemented
+    notes: >-
+      SOC2-001's own note is the ceiling on this: "Real and load-bearing. No
+      auditor has looked at it, so it cannot be more than partial." The control
+      is implemented; the CLAUSE stays partial, and those are different
+      questions. ⚠ And incident-response.md §11 records the limit that matters
+      operationally: the application's own database role bypasses FORCE RLS, so a
+      compromised staff account reaches across orgs. RLS isolates tenants from
+      each other, not staff from tenants.
+
+  - id: C-002
+    name: "Perimeter and step-up authentication for staff surfaces"
+    what_it_does: >-
+      TLS-terminating reverse proxy; an IP allowlist on the admin surface
+      (backend/app/ip_allow.py); step-up authentication on sensitive staff
+      actions (backend/app/mfa.py).
+    performed_by: either
+    frequency: "Continuous. The hermetic suite exercises the code paths on every pull request, in the monthly run and on dispatch, never on a push, and in MAIN's gate before every merge; the integration suite on a pull request that changes the backend, in the monthly run, on dispatch and in MAIN's gate before every merge."
+    evidence_produced: >-
+      The CI run record for the backend suites. The deployed proxy configuration
+      and the live allowlist are on the production VM and cannot be read from here.
+    evidence_lands: "GitHub Actions run history (partial — code paths only, not the deployed configuration)."
+    third_party_inspectable: false
+    evidencing: ci
+    self_evidencing: true
+    crosswalk_rows: [SOC2-002, HIPAA-012]
+    status: partial
+    notes: >-
+      ⚠ Partial rather than implemented for a precise reason: CI evidences that
+      the CODE enforces the allowlist and the step-up, never that the DEPLOYED
+      instance is configured the way the code expects. That second half is read
+      on the VM; the owner's shell could read it by hand, and nothing reads it.
+
+  - id: C-003
+    name: "Shell access to the production host is limited to one account"
+    what_it_does: >-
+      Exactly one account (`devops`) holds an SSH public key on the production
+      VM. `/root/.ssh/authorized_keys` is empty and the other four accounts with
+      login shells have no authorized_keys file at all.
+    performed_by: owner
+    frequency: "Measured once, 2026-09-02. Nothing re-measures it."
+    evidence_produced: null
+    evidence_lands: null
+    third_party_inspectable: false
+    evidencing: blocked
+    self_evidencing: false
+    crosswalk_rows: [SOC2-001, HIPAA-012, ISO-002]
+    status: not-started
+    notes: >-
+      Measured on the VM 2026-09-02 and recorded in register [[#312]]:
+      /home/devops/.ssh/authorized_keys 803 bytes, /root/.ssh/authorized_keys 0
+      bytes, and no authorized_keys file at all for the other three accounts
+      carrying a login shell. ⚠ Their names stay in the register: two are stock
+      cloud-image accounts and the third is a person, and naming a person in an
+      artefact that may be shown to a third party adds nothing to the evidence.
+      ⚠ CITE IT WITH ITS OWN LIMIT AND DO NOT DROP THE LIMIT: GCE can inject keys
+      via OS Login or instance metadata, which would not appear in
+      authorized_keys, so this is A STRONG INDICATOR AND NOT A PROOF. `last`
+      returned "Please ask your administrator", so login history is unconfirmed
+      too. ⚠ NOT-STARTED SINCE 2026-10-20, BY THE OWNER'S RULE ([[#496]]): one
+      dated measurement that nobody repeats needs someone to remember it, and
+      until 2026-10-20 this was `partial`. Re-reading authorized_keys needs only
+      the owner's shell, and nothing records a re-reading since 2026-09-02. What
+      stays `blocked` is the half that would make it a proof, the keys GCE can
+      grant outside authorized_keys: OS Login's IAM grants need GCP ([[#310]]),
+      and what the VM's metadata server shows of the rest has never been read,
+      so no reading is recorded (rework 1 of [[#496]] took back an unmeasured
+      move to `none`).
+
+  - id: C-004
+    name: "Access provisioning, modification and removal"
+    what_it_does: "Nothing. There is no documented procedure for granting, changing or revoking access to anything."
+    performed_by: owner
+    frequency: null
+    evidence_produced: null
+    evidence_lands: null
+    third_party_inspectable: false
+    evidencing: none
+    self_evidencing: false
+    crosswalk_rows: []
+    covers_criteria_with_no_row: ["CC6.2", "CC6.3"]
+    status: not-started
+    notes: >-
+      ⚠ Listed with an EMPTY crosswalk_rows on purpose. CC6.2 and CC6.3 have no
+      row in crosswalk.yaml — verified by parsing all fifteen SOC rows — so
+      there is nothing to cite and inventing a criterion to cite would be worse
+      than the gap. Two people, one of whom is the owner, is why this has never
+      hurt; it is also why an offboarding step does not exist, and CC6.3 is
+      written about removal.
+
+  # ── the product's own integrity controls ───────────────────────────────────
+
+  - id: C-005
+    name: "Content-blindness: a closed wire contract"
+    what_it_does: >-
+      The SDK hashes prompt and response locally and ships only bounded metadata.
+      Raw text never leaves the customer process. The set of fields that can
+      reach the wire is closed, and the drift detector for it is
+      collect_evidence.py's wire-contract collector rather than the ingest
+      endpoint. ⚠ THE INGEST ALLOWLIST DOES NOT 422 AN UNKNOWN FIELD, AND THIS
+      LINE SAID IT DID. backend/app/schemas.py's LogIngest declares no
+      model_config, so pydantic's default `extra='ignore'` applies and an
+      unknown top-level field is dropped silently — measured against pydantic
+      2.13.4. That is the worse failure, not the better one: a client would be
+      told 202 for a field the ledger never recorded. Nothing at ingest reports
+      it, so the AST comparison in the collector is the only thing that would.
+    performed_by: github-actions
+    reviewed_by: either
+    frequency: "Every call, in every customer process. Verified on every pull request, in the monthly run and on dispatch, never on a push, and in MAIN's gate before every merge."
+    evidence_produced: >-
+      Two records. (1) The CI run for sdk/tests, which includes
+      test_policy_truth_1_9_0.py::test_the_wire_gains_no_field_and_loses_none —
+      it drives a real call across five mode/shape combinations and compares the
+      captured payload against a closed field set. (2) On demand,
+      `collect_evidence.py wire-contract`, which derives the emitted and accepted
+      field lists by AST and reports any field named like content. Both levels:
+      LogIngest's fields and the event_metadata allowlist, each compared against
+      what the SDK emits. ⚠ The two halves FAIL DIFFERENTLY and the artefact's
+      reading says so — an unknown top-level field is dropped silently, an
+      unknown event_metadata key loses the whole batch to a 422.
+    evidence_lands: >-
+      GitHub Actions run history; docs/compliance/evidence/controls/wire-contract-<date>.json.
+      ⚠ AND THE SUBJECT ITSELF IS PUBLIC — foxy-audit ships on PyPI, so anyone can
+      read the code that builds the payload without Foxy's cooperation. That is
+      what makes this the one control on this list whose evidence class is not
+      "trust our CI".
+    third_party_inspectable: true
+    evidencing: ci
+    self_evidencing: true
+    collectors: [wire-contract]
+    crosswalk_rows: [SOC2-003, SOC2-011, GDPR-001, GDPR-002, HIPAA-013, ISO-009, UAE-004, LGPD-006, QAT-002, KSA-001, PIPEDA-001]
+    status: implemented
+    notes: >-
+      ⚠ The collector detects a NEW OR RENAMED FIELD; it does not prove what a
+      field contains. A field called policy_tag carrying a prompt would pass it.
+      The SDK test is what checks contents, on real calls. Measured at 510351d:
+      the SDK emits eleven top-level fields and five event_metadata keys, the
+      backend accepts thirteen, and the two the backend accepts but no client
+      version emits are client_seq and occurred_at — expected, because the ingest
+      allowlist has only ever grown.
+
+  - id: C-006
+    name: "Tamper-evident hash chain, independently verifiable"
+    what_it_does: >-
+      The backend appends each event's metadata to a sequential per-org SHA-256
+      hash chain (backend/app/chain.py) and re-derives every link server-side.
+      verifier/foxy_verify.py is a second, hand-written implementation of the same
+      recipe that recomputes the chain from a customer's own export.
+    performed_by: github-actions
+    reviewed_by: either
+    frequency: "Every ingested event. The two implementations are compared on every pull request, in the monthly run and on dispatch, never on a push, and in MAIN's gate before every merge."
+    evidence_produced: >-
+      The CI run record for `pytest verifier` — test_matches_backend_recipe and
+      test_writer_and_verifier_agree_at_every_version exist precisely to catch the
+      two copies drifting apart. Separately and more importantly: an EXPORT plus
+      `python verifier/foxy_verify.py logs.json`, which a customer's auditor runs
+      without trusting Foxy.
+    evidence_lands: "GitHub Actions run history; the customer's own export, in the customer's hands."
+    third_party_inspectable: true
+    evidencing: ci
+    self_evidencing: true
+    crosswalk_rows: [HIPAA-010, HIPAA-011, ISO-006, ISO-010, GDPR-005, EUAI-001, PCI-003, PCI-004]
+    status: implemented
+    notes: >-
+      The strongest control in this file and still not `met` on any clause it
+      touches, for the reason docs/compliance/README.md gives: integrity is one
+      clause of many, and nobody outside Foxy has been ASKED to check it. The
+      dependency-free verifier is what would make that ask cheap.
+
+  - id: C-007
+    name: "Periodic review of the audit ledger"
+    what_it_does: >-
+      Nothing on a schedule. The ledger makes review possible and the dashboard
+      renders it; no one reviews it at an interval, and nothing records that a
+      review happened.
+    performed_by: owner
+    frequency: null
+    evidence_produced: null
+    evidence_lands: null
+    third_party_inspectable: false
+    evidencing: none
+    self_evidencing: false
+    crosswalk_rows: [HIPAA-001, ISO-011]
+    status: not-started
+    notes: >-
+      HIPAA-001 already says this in its own words: "The ledger makes review
+      possible. Nothing evidences that a review is actually PERFORMED on a
+      schedule — that is a C4 control, not a product feature." This is that
+      control, and it is not started. 164.308(a)(1)(ii)(D) is a REQUIRED
+      implementation specification, which is why it sits high on the readiness
+      document's list despite costing nothing but a recurring hour.
+
+  - id: C-008
+    name: "Metadata-anomaly grading by the judge pipeline"
+    what_it_does: >-
+      The durable outbox worker grades each event's METADATA (backend/app/worker.py,
+      judge.py), falling back to the deterministic rules engine where no judge can
+      be reached.
+    performed_by: github-actions
+    reviewed_by: either
+    frequency: "Every event, continuously."
+    evidence_produced: "The CI run record for the backend hermetic suite (judge routing, the three-provider fold, the worker's empty-verdict guard)."
+    evidence_lands: "GitHub Actions run history."
+    third_party_inspectable: false
+    evidencing: ci
+    self_evidencing: true
+    crosswalk_rows: [SOC2-005, SOC2-014, ISO-010]
+    status: implemented
+    notes: >-
+      ⚠ READ SOC2-005's OWN WARNING BEFORE CITING THIS ANYWHERE. The judge sees
+      only bounded metadata — labels, names and counts; since [[#393]] not even
+      a hash. It CANNOT assess maliciousness — it has no content
+      to read. What it detects is metadata anomaly. This control must never be
+      used to imply Foxy detects malicious acts in customer traffic.
+      ⚠ And on the fail-closed switch: [[#326]]'s reachable half was fixed at
+      fea2942 — `JUDGE_FAIL_CLOSED` now reaches both app services in all three
+      compose files and both .env.example files document it. **Reachable is not
+      effective**: with the switch on, the worker still replaces an unreachable
+      judge's verdict with the rules engine's grade, so no stored row moves. What
+      fail-closed SHOULD do is an owner decision and is not settled.
+
+  # ── change management ──────────────────────────────────────────────────────
+
+  - id: C-009
+    name: "Change management: branch, CI gate, merge"
+    what_it_does: >-
+      Every change lands on a branch and merges through a gate. Four CI jobs run
+      on every PR, in the monthly run and on every push to main that changes more
+      than docs and Markdown, covering secret scanning, the dependency scans and
+      the desktop modules. Every other job runs on a pull request (the
+      integration tier when it changes the backend), in the monthly run and on
+      dispatch, never on a push: the SDK and testbed suites, the dataset drift
+      gate, the backend hermetic tier, the verifier, and the dashboard, admin,
+      checkout and sale-page guards (since L69, 2026-11-19), and the backend
+      integration tier and the DAST scan; MAIN's gate runs the full integration
+      suite before every merge.
+    performed_by: github-actions
+    reviewed_by: owner
+    frequency: "The push jobs on every push to main that changes more than docs and Markdown; every job on a pull request (the integration tier when it changes the backend) and in the monthly run; MAIN's gate before every merge."
+    evidence_produced: "Commit history, plus a CI run record per merge that changes more than docs and Markdown (a docs-only merge runs none), per pull request and per monthly run."
+    evidence_lands: "GitHub — repository history and Actions run history."
+    third_party_inspectable: false
+    evidencing: ci
+    self_evidencing: true
+    collectors: [ci-gates]
+    crosswalk_rows: [SOC2-007, ISO-012]
+    status: partial
+    notes: >-
+      SOC2-007 calls this "closest thing to an already-operating SOC 2 control"
+      and names what is missing: the record that each change was AUTHORIZED and
+      APPROVED, distinct from merged. A one-person merge on a repository with no
+      required reviewers leaves no such record, and CC8.1 asks for one.
+      ⚠ Deploy is a separate question and is not this control: pushing to devtool
+      main does not deploy anything.
+
+  - id: C-010
+    name: "Linear migration history with a single head"
+    what_it_does: >-
+      Alembic revisions form one chain, and CI enforces it: every integration
+      run brings a fresh database to head, so a branched history cannot pass.
+      backend/tests/integration/conftest.py's session-scoped autouse `_migrate`
+      fixture runs `python -m alembic upgrade head` with `check=True`, and
+      ci.yml's `backend-integration` job runs that suite. CLAUDE.md's merge
+      checklist asks for the same thing by hand; the CI step is what makes it a
+      control rather than a habit.
+    performed_by: github-actions
+    reviewed_by: either
+    frequency: "Every run of `backend-integration`, before a single integration test runs: a pull request that changes the backend, the monthly run, a dispatch, never a push; and MAIN's gate before every merge."
+    evidence_produced: "The `backend-integration` run record. A green run is a dated assertion that `alembic upgrade head` resolved — which is exactly the single-head property. Richer detail on demand: `collect_evidence.py migration-head` parses every revision file, computes the head and base sets, and walks from each head to measure the chain."
+    evidence_lands: "GitHub Actions run history. The on-demand reading lands at docs/compliance/evidence/controls/migration-head-<date>.json."
+    third_party_inspectable: false
+    evidencing: ci
+    self_evidencing: true
+    collectors: [migration-head]
+    crosswalk_rows: [SOC2-007, ISO-012]
+    status: implemented
+    notes: >-
+      ⚠ THIS ROW SAID "NOTHING IN CI CHECKS THIS" AND CI CHECKS IT IN EVERY RUN
+      OF `backend-integration` (SINCE #357: A PULL REQUEST THAT CHANGES THE
+      BACKEND, THE MONTHLY RUN, A DISPATCH; NEVER A PUSH).
+      The claim came from grepping backend/tests for `heads()`, which the check
+      does not call — a grep-shaped conclusion, the error pattern
+      `Foxy — Where Claude Was Wrong` names. The mechanism, measured against
+      alembic 1.18.5 on a copy of backend/migrations rather than reasoned about:
+      a second head makes `ScriptDirectory._upgrade_revs("head", ...)` — the
+      resolution `alembic.command.upgrade` performs — raise
+      `CommandError: Multiple head revisions are present for given argument
+      'head'`, and a `down_revision` naming a revision that is not present
+      raises `KeyError`. Either exits non-zero, `check=True` raises
+      CalledProcessError, and the integration session ERRORS BEFORE ITS FIRST
+      TEST. ⚠ It surfaces after the connection, not before it: env.py's
+      `run_migrations_online` connects and then calls `context.run_migrations()`,
+      which is where the resolution happens. The job is red either way.
+      WHAT CI DOES NOT PROVE, and why the collector is still worth running: a
+      green run says the graph resolved, and says nothing about the base set,
+      the chain length, revision files that did not parse, or two files sharing
+      one revision id — alembic only WARNS on that last one. That reading still
+      lands only when a person types the command. Measured at 510351d: 73
+      revision files, 73 revisions parsed, one head (0074), one base (0001),
+      chain length 73, no dangling down_revision, no id collision.
+
+  # ── vulnerability and software supply chain ────────────────────────────────
+
+  - id: C-011
+    name: "Secret scanning over the full commit history"
+    what_it_does: >-
+      The `secret-scan` job runs the gitleaks CLI over the whole history
+      (fetch-depth 0) with `--exit-code 1`, so a finding turns the build red.
+    performed_by: github-actions
+    reviewed_by: either
+    frequency: "Every push to main and every pull request."
+    evidence_produced: "The CI run record. This is the one security scan in the workflow that can actually fail a build."
+    evidence_lands: "GitHub Actions run history."
+    third_party_inspectable: false
+    evidencing: ci
+    self_evidencing: true
+    collectors: [ci-gates]
+    crosswalk_rows: [SOC2-011, ISO-008]
+    status: implemented
+    notes: >-
+      ⚠ No crosswalk row is about secrets management as such; SOC2-011 (C1.1,
+      identifying and maintaining confidential information) is the nearest true
+      fit and the row is cited rather than a new criterion invented. Register
+      [[#329]] records that this job reported a gitleaks finding whose location
+      was not printed; it was settled before 1e1f033 and main has been green
+      since. A scanner that has been red once and was chased is worth more than
+      one that has never fired.
+
+  - id: C-012
+    name: "Dependency inventory — a CycloneDX SBOM on every push to main and every PR"
+    what_it_does: >-
+      The `dependency-scan` job generates a CycloneDX SBOM over the filesystem and
+      uploads it as a run artifact (ci.yml, "Generate SBOM (CycloneDX)" and
+      "Upload SBOM artifact").
+    performed_by: github-actions
+    reviewed_by: either
+    frequency: "Every push to main and every pull request."
+    evidence_produced: "sbom.json, uploaded as a named artifact on every run."
+    evidence_lands: "GitHub Actions run artifacts (repository access required)."
+    third_party_inspectable: false
+    evidencing: ci
+    self_evidencing: true
+    collectors: [ci-gates]
+    crosswalk_rows: [SOC2-004]
+    covers_criteria_with_no_row: ["A.8.8", "CC7.1"]
+    status: implemented
+    notes: >-
+      ⚠ THE ONE CONTROL IN THIS FILE THAT WAS ALREADY SELF-EVIDENCING BEFORE C4
+      TOUCHED ANYTHING, and neither the crosswalk nor the plan text knew it. A
+      dated dependency inventory has been produced automatically on every push to
+      main and every pull request for as long as this job has existed, with no
+      human step. Nothing consumes
+      it — no diff between runs, no policy about what may appear in it — so it is
+      an inventory and not yet a supply-chain control, and that shortfall is here
+      rather than in the status word.
+
+  - id: C-013
+    name: "Vulnerability scanning — Trivy and pip-audit, report-only"
+    what_it_does: >-
+      Trivy scans the filesystem for CRITICAL and HIGH findings; pip-audit audits
+      the installed backend and SDK environment against the PyPI Advisory DB.
+    performed_by: github-actions
+    reviewed_by: "nobody, on a schedule"
+    frequency: "Every push to main and every pull request."
+    evidence_produced: "The CI run record and the scan output in each job's log."
+    evidence_lands: "GitHub Actions run history."
+    third_party_inspectable: false
+    evidencing: ci
+    self_evidencing: true
+    collectors: [ci-gates]
+    crosswalk_rows: [SOC2-004]
+    covers_criteria_with_no_row: ["A.8.8", "CC7.1"]
+    status: partial
+    notes: >-
+      ⚠ THE DISTINCTION A STATUS WORD MUST NOT SMOOTH OVER. "Vulnerabilities are
+      scanned" is TRUE. "Vulnerabilities block a release" is FALSE. Both scans
+      are report-only. NOT BECAUSE ci.yml SAYS `exit-code: 0` -- deleting that
+      line changes nothing, and collect_evidence.py records that deriving
+      "report-only" from its presence gets the right answer for the wrong
+      reason. trivy-action's `exit-code` input DEFAULTS to `'0'`, so its findings never fail the step unless the workflow sets a non-zero value;
+      the pip-audit step sets `continue-on-error: true`. `collect_evidence.py
+      ci-gates` derives BOTH of those from the workflow rather than restating
+      them, and leaves gitleaks' own verdict null because it is a `run:` step
+      the collector does not parse — measured at 510351d, two
+      report-only steps against gitleaks' blocking one. Nobody triages the output
+      on a schedule, so a CRITICAL finding could sit in a green build
+      indefinitely. Partial, and it would be partial even if someone did triage,
+      because CC6.8 also asks about image scanning and endpoint control and
+      neither exists.
+
+  # ── secrets and key material ───────────────────────────────────────────────
+
+  - id: C-014
+    name: "Provider keys encrypted at rest under a KEK"
+    what_it_does: >-
+      Per-tenant provider API keys are encrypted at rest (backend/app/crypto_secrets.py)
+      under PROVIDER_KEY_ENCRYPTION_KEY. password_hash, key_hash, *_key_enc and
+      session token_hash are never serialised; API keys are shown once.
+    performed_by: github-actions
+    reviewed_by: either
+    frequency: "Every write. Verified by tests/integration/test_crypto_secrets.py on a pull request that changes the backend, in the monthly run and on dispatch, never on a push, and in MAIN's gate before every merge."
+    evidence_produced: "The `backend-integration` CI run record."
+    evidence_lands: "GitHub Actions run history."
+    third_party_inspectable: false
+    evidencing: ci
+    self_evidencing: true
+    crosswalk_rows: [SOC2-003, SOC2-011, HIPAA-011]
+    status: partial
+    notes: >-
+      ⚠ [[#302]]: the KEK sits in deploy/.env on the same host as the ciphertext
+      it protects, so encryption at rest here defends against a stolen disk and
+      not against a host compromise. Both cited crosswalk rows already say this
+      in their notes; the control is partial for the same reason and the fix is
+      C-015, which is blocked.
+      ⚠ NO COLLECTOR EXISTS FOR THIS AND NONE MAY BE WRITTEN. Evidencing that the
+      KEK is well-formed, present, or of the right length would mean reading the
+      crown jewel and writing something derived from it into a JSON file in git.
+      The ungraded control is the better outcome. (CLAUDE.md §6.)
+
+  - id: C-015
+    name: "Move the KEK and the other deployment secrets to a managed secret store"
+    what_it_does: "Nothing yet — this is [[#302]]'s remedy and it cannot be performed from here."
+    performed_by: owner
+    frequency: null
+    evidence_produced: null
+    evidence_lands: null
+    third_party_inspectable: false
+    evidencing: blocked
+    self_evidencing: false
+    crosswalk_rows: [SOC2-003, SOC2-011]
+    status: not-started
+    notes: >-
+      ⚠ BLOCKED IS BLOCKED, NOT PARTIAL. The Secret Manager path needs three GCP
+      admin operations — enabling the API, creating the secrets, and changing the
+      VM's service-account scopes, the last of which also requires a stopped
+      instance — and none is available to this team ([[#310]]). A plan for a
+      control is not a partial control, and no script is written for it because a
+      script that cannot run is the shape of evidence rather than evidence.
+
+  - id: C-016
+    name: "Restrictive permissions on the production secrets file"
+    what_it_does: >-
+      deploy/.env on the production host is mode 600, owner devops, so no other
+      local account can read the deployment secrets.
+    performed_by: owner
+    frequency: "Applied and verified once, 2026-09-02. Nothing re-verifies it."
+    evidence_produced: null
+    evidence_lands: null
+    third_party_inspectable: false
+    evidencing: none
+    self_evidencing: false
+    crosswalk_rows: [SOC2-001, SOC2-011]
+    status: not-started
+    notes: >-
+      Measured on the VM, not inferred — register [[#311]]: production
+      deploy/.env was 664 (world-readable, with the KEK, API_KEY_PEPPER,
+      STAFF_SESSION_SECRET and ANCHOR_EVM_PRIVATE_KEY behind it) while the dev
+      copy was already 600. Corrected to 600 and re-verified as 600 devops:devops
+      the same day. ⚠ The interesting fact is not the mode: the correct
+      permission was already known and simply had not been applied to the
+      production file. ⚠ NOT-STARTED SINCE 2026-10-20, BY THE OWNER'S RULE
+      ([[#496]]): one dated fix is not a recurring control, and a re-check needs
+      someone to remember it; until 2026-10-20 this was `partial`.
+      Nothing re-checks the mode: the owner's shell on the VM could, by hand, and
+      nothing records a re-check since 2026-09-02. `evidencing` is `none`; until
+      2026-10-13 it was `blocked`, on a shell this file said nobody held.
+
+  # ── availability ───────────────────────────────────────────────────────────
+
+  - id: C-017
+    name: "Database and avatar backup"
+    what_it_does: >-
+      deploy/backup.sh dumps the foxy database and tars the avatar volume with a
+      shared stamp, seals both with gpg (symmetric, AES-256) under
+      BACKUP_ENCRYPTION_KEY as foxy_<stamp>.sql.gz.gpg and
+      avatars_<stamp>.tar.gz.gpg, writes nothing without the key, and prunes after
+      RETENTION_DAYS (default 14). Separately, GCP resource policy
+      default-schedule-1 takes daily disk snapshots that survive deletion of the
+      source disk.
+    performed_by: owner
+    frequency: "Nightly at 03:15 UTC from devops' crontab on the production VM, installed 2026-10-12; daily for the GCP snapshots."
+    evidence_produced: null
+    evidence_lands: null
+    third_party_inspectable: false
+    evidencing: blocked
+    self_evidencing: false
+    crosswalk_rows: [SOC2-009, HIPAA-005, HIPAA-006, GDPR-005, ISO-008]
+    status: partial
+    notes: >-
+      ⚠ THAT THE SCRIPT EXISTS IS NOT THAT IT RUNS. On 2026-10-09 devops'
+      crontab on the production VM held no Foxy backup line, only the roadmap
+      site's own backup line, which stays beside Foxy's. On 2026-10-12 at 07:18
+      UTC deploy/backup.sh was installed there, `15 3 * * *` (03:15 UTC), after
+      a dump written by hand, foxy_20261012T071807Z.sql.gz, had been read as
+      `ok` by the worker's backup alarm ([[#309]]): foxy-extras/done/backup-cron.md,
+      B1. The alarm reads the newest dump every hour and pages staff once per gap
+      of over 36 hours; it paged once, on 2026-10-09, while no dump existed.
+      ALERT_EMAIL is set; nobody checked that the email arrived. The cron's own first dump, foxy_20261013T031501Z.sql.gz,
+      is the one C-018's drill restored on 2026-10-13. The dumps never leave the
+      VM and are kept 14 days. ⚠ SEALED SINCE DEPLOY-L2 (2026-10-19, [[#557]]):
+      the cron's first sealed dump, foxy_20261020T031501Z.sql.gz.gpg, is the one
+      C-018's second drill restored on 2026-10-20, and the plain dumps written
+      before age out under the same 14 days. BACKUP_ENCRYPTION_KEY sits in
+      deploy/.env beside the KEK, on the same disk, so a copy of the disk or of a
+      snapshot carries the sealed dumps and the key together
+      (data-residency.md §2; crosswalk.yaml meta.hard_facts.kek_colocation). ⚠ The record that the cron runs is on the VM
+      (deploy/backups/backup.log, and the alarm on /admin/v1/health), not in this
+      repository, so `evidence_produced` stays null.
+      The GCP snapshots ARE measured — [[#291]] verified 14 daily
+      snapshots over 18–31 Aug 2026 with onSourceDiskDelete KEEP_AUTO_SNAPSHOTS.
+      ⚠ Two limits from the same entry: the snapshots are stored in the `eu`
+      multi-region (5 of 5 sampled), which is an outbound transfer from Qatar
+      that nobody has assessed; and guestFlush is false, so they are
+      crash-consistent rather than application-consistent — a disaster-recovery
+      control, not a backup control. Partial: the dump half runs and the alarm
+      watches it on the VM, while the snapshot half is watched by nothing (the
+      alarm reports it as not measured) and has never been restored (C-018).
+      `evidencing` stays `blocked` for the snapshot half: the snapshots can be
+      listed only from GCP, the VM cannot see them, and nobody here holds GCP
+      project admin ([[#310]]).
+
+  - id: C-018
+    name: "Restore testing"
+    what_it_does: >-
+      A restore drill: ~/foxy-ops/backup-drill.sh, on the production VM,
+      restores the newest nightly dump (sealed since [[#557]], and opened through
+      `backup.sh --decrypt`, which reads the key from deploy/.env) into a scratch
+      database, foxy_backupcheck, in the same Postgres container, and drops it on
+      exit whether it passed or failed. It stops, and logs no pass, when it is
+      not run as devops or either container is down, and when the scratch
+      database already exists, there is no sealed nightly dump, the newest is over
+      30 hours old, it does not decrypt to a whole gzip stream, it switches
+      database (a `\connect` line), or the scratch database cannot be created;
+      then on a restore error, an empty restored audit_logs, no chain head read
+      from the copy, a check that cannot prove it ran on the copy, a chain that
+      does not recompute under the deployed verify_chain, a missing or unreadable
+      avatar archive with the same stamp, or a restored chain head that differs
+      from the same row in production. The list is the drill's own
+      (foxy-extras/done/backup-cron.md, B2, and block 5 of
+      foxy-extras/plans/deploy-lanes-2.md). It prints six table counts, restored
+      against production, and fails on none of them. It restores database dumps
+      only. No snapshot has ever been restored.
+    performed_by: owner
+    frequency: "Intended monthly, by hand; run twice: first 2026-10-13, then 2026-10-20, the first of a sealed dump. Nothing schedules it: the owner is to run it on the first working day of each month."
+    evidence_produced: >-
+      The drill's log: the dump's name, size, age and sha256 prefix; six table
+      counts, restored against production; the chain heads compared; the
+      verify_chain tally; the avatar archive; and the scratch database dropped.
+      The first is docs/compliance/evidence/controls/backup-drill-2026-10-13.log:
+      foxy_20261013T031501Z.sql.gz restored in 3 s, every count equal, 1 chain
+      head compared and equal, one chain of 137 rows recomputed intact; the other
+      13 workspaces had no rows, and an empty chain reads as intact. The second
+      is docs/compliance/evidence/controls/backup-drill-2026-10-20.log:
+      foxy_20261020T031501Z.sql.gz.gpg, the cron's first sealed dump, restored in
+      5 s through `backup.sh --decrypt`, every count equal, 1 chain head compared
+      and equal, one chain of 137 rows recomputed intact; the other 15 workspaces
+      had no rows.
+    evidence_lands: >-
+      On the VM, ~/foxy-ops/drill-<stamp>.log, and one line per pass in
+      ~/foxy-ops/drill-passed.txt. Filed by hand, once the owner sends it, as
+      docs/compliance/evidence/controls/backup-drill-<date>.log.
+    third_party_inspectable: false
+    evidencing: none
+    self_evidencing: false
+    crosswalk_rows: [SOC2-010, HIPAA-006, HIPAA-007]
+    status: not-started
+    notes: >-
+      ⚠ NOT-STARTED BY THIS FILE'S OWN RULE, AND RUN BY HAND, TWICE. how_to_read_status
+      grades a control that cannot produce evidence without someone remembering
+      as `not-started`, and C-022 ("On demand. Nothing schedules it.") is graded
+      so. The drill is a hand step that nothing schedules, so C-018 is
+      `not-started` too. It has run twice. On 2026-10-13 the owner ran it on the
+      cron's own nightly dump (foxy-extras/done/backup-cron.md, B2), and its log
+      is filed as docs/compliance/evidence/controls/backup-drill-2026-10-13.log.
+      On 2026-10-20, after deploy-l2 turned the seal on, block 5 of
+      foxy-extras/plans/deploy-lanes-2.md changed the drill by nine lines to open
+      sealed dumps and ran it once on the first sealed nightly dump; that log is
+      filed as docs/compliance/evidence/controls/backup-drill-2026-10-20.log.
+      What would move it to `partial`: a scheduled drill whose output is
+      collected without anyone remembering; with the snapshot half untested it
+      would go no further. ⚠ [[#291]]: "an untested snapshot is a belief, not a
+      control", and that half is untouched: no snapshot has ever been restored,
+      and the VM cannot see the snapshots ([[#310]]). `evidencing` is `none`: the
+      drill writes its log on the VM only when a person runs it, and no mechanism
+      brings it here. `third_party_inspectable` is false: the log is in this
+      private repository, and docs/compliance/evidence/controls/README.md says
+      why that is not evidence an outsider can inspect. The drill restores beside
+      production, not over it, and restarts nothing: each run shows that one dump
+      restored without error, matched production's counts at the time, and that
+      its one chain with rows recomputed, not how long a recovery of the service
+      takes.
+
+  # ── organisational ─────────────────────────────────────────────────────────
+
+  - id: C-019
+    name: "Incident response plan"
+    what_it_does: >-
+      docs/compliance/incident-response.md — a four-level severity standard, a
+      duty table over 18 crosswalk rows across 12 regimes, roles written for two
+      people, and a tabletop scenario. docs/compliance/breach-register.md is the
+      PIPEDA s. 10.3 register, empty, which is correct.
+    performed_by: owner
+    frequency: "On an incident. Never invoked."
+    evidence_produced: "None yet. §10's tabletop would produce the first dated artefact."
+    evidence_lands: "Would be docs/compliance/evidence/controls/ once a tabletop or a real incident produced one."
+    third_party_inspectable: false
+    evidencing: none
+    self_evidencing: false
+    crosswalk_rows: [HIPAA-004, HIPAA-017, SOC2-006, UAE-003, QAT-003, PCI-007, ISO-005, LGPD-004, PIPEDA-003, PIPEDA-004, SGP-004, SGP-005, AUS-004, AUS-005]
+    status: not-started
+    notes: >-
+      ⚠ NOT-STARTED SINCE 2026-10-20, BY THE OWNER'S RULE ([[#496]]): defined,
+      real and never exercised, and exercising it needs someone to remember to.
+      Until 2026-10-20 this was `partial`, in a second sense of the word that
+      status_vocabulary no longer names. The 14 crosswalk rows it backs keep
+      their own grades, by the crosswalk's own rule (how_to_read_status).
+      docs/compliance/README.md says it in one line: "Never
+      exercised; until it is, it is a document, not a control." SOC2-006's own
+      note says CC7.3 is a control that must exist AND OPERATE and nothing yet
+      evidences the second. A script cannot fix this one: the missing thing is a
+      person spending an hour on §10 and keeping the output.
+
+  - id: C-020
+    name: "Security awareness training"
+    what_it_does: "Nothing. No training programme, no material, no record for either person."
+    performed_by: either
+    frequency: null
+    evidence_produced: null
+    evidence_lands: null
+    third_party_inspectable: false
+    evidencing: none
+    self_evidencing: false
+    crosswalk_rows: [HIPAA-003, HIPAA-002]
+    status: not-started
+    notes: >-
+      HIPAA-003's whole note is "C4 scope." This is that control and it is not
+      started. 164.308(a)(5) is a REQUIRED specification for a business associate
+      handling PHI, and HIPAA-002 (assigned security responsibility) is the
+      cheaper half of the same problem: naming the security official costs one
+      sentence in a document nobody has written. The CC1 series has no crosswalk
+      row at all — see meta.criteria_with_no_crosswalk_row, where CC1.1 is
+      declared with an EMPTY `covered_by`. ⚠ This control deliberately does not
+      declare CC1.1: a training programme is not a demonstration of commitment to
+      integrity and ethical values, and claiming the criterion because this is
+      the nearest control in the file is how the register would start covering
+      things it does not do.
+
+  - id: C-021
+    name: "Published claims are checked against an asserted register, not against each other"
+    what_it_does: >-
+      claims.yaml holds the asserted truth and tests/sale_page/test_compliance_claims.py
+      plus test_site_wide_claims.py compare every customer-facing surface to it —
+      nine rules, including that every judge provider the code can route to is
+      named on the disclosure pages, keyed on judge_routing.JUDGE_PROVIDERS.
+    performed_by: github-actions
+    reviewed_by: owner
+    frequency: "On every pull request, in the monthly run and on dispatch, never on a push, and in MAIN's gate before every merge."
+    evidence_produced: "The CI run record for the sale-page suite — 678 tests at 510351d, counted by running it."
+    evidence_lands: "GitHub Actions run history. The PAGES themselves are public and anyone can read what is claimed."
+    third_party_inspectable: true
+    evidencing: ci
+    self_evidencing: true
+    crosswalk_rows: [SOC2-008, SOC2-012, SOC2-014, PCI-006, ISO-007]
+    status: implemented
+    notes: >-
+      Unusual for this list in that its evidence is genuinely inspectable: the
+      claims are on public pages, and rule 8 makes a fourth judge provider
+      impossible to ship without the roster failing. ⚠ Its coverage equals the
+      register's contents and no more — [[#295]]: "a green run means no false
+      claim OF A REGISTERED CLASS, never no false claims." It is cited for CC9.2
+      because a published, correct roster identifies vendors, which is that
+      criterion's first point of focus; **no vendor risk assessment exists for
+      any provider**, which is SOC2-008's own recorded shortfall and is not
+      discharged by anything here.
+
+  - id: C-022
+    name: "Ongoing evaluation of the control set"
+    what_it_does: >-
+      collect_evidence.py's crosswalk-posture collector recomputes the crosswalk
+      and control tallies by parsing, and reports which rows no control cites and
+      which cited ids do not resolve. test_c4_controls.py fails the build on the
+      second of those.
+    performed_by: either
+    frequency: "On demand. Nothing schedules it."
+    evidence_produced: "A dated posture snapshot: row and control counts by status, rows cited by no control, clause TBDs."
+    evidence_lands: "docs/compliance/evidence/controls/crosswalk-posture-<date>.json"
+    third_party_inspectable: false
+    evidencing: on-demand-script
+    self_evidencing: true
+    collectors: [crosswalk-posture]
+    crosswalk_rows: [SOC2-013]
+    status: not-started
+    notes: >-
+      ⚠ `not-started` for the same reason as C-010, and this is the honest answer
+      even though it grades the phase's own work harshly. SOC2-013 is CC4.1 —
+      ongoing evaluations to ascertain whether the components of internal control
+      are present and functioning — and ONE SNAPSHOT ON DEMAND IS NOT AN ONGOING
+      EVALUATION. SOC2-013's note is exact about the consequence: "Type II needs
+      an observation WINDOW of evidence that controls operated. Nothing is
+      accumulating today, so the window starts the day someone starts it." A
+      collector that runs when someone types the command has not started it. The
+      partial half of the guard — the id resolution and the recount — DOES run in
+      CI, and it is the reason this row is worth revisiting rather than closed.

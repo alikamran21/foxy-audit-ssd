@@ -1,0 +1,13 @@
+# The two byte-identity pairs the export bundle depends on. A raw-byte guard
+# compares each pair; core.autocrlf=true on Windows rewrote ONE side of a pair
+# on checkout and the guard failed on a tree git reported as clean
+# (#318 round 3, 2026-09-12). eol=lf pins all four so that cannot recur.
+verifier/foxy_verify.py              text eol=lf
+backend/app/bundled/foxy_verify.py   text eol=lf
+verifier/LICENSE                     text eol=lf
+backend/app/bundled/LICENSE.txt      text eol=lf
+
+# Production's files at 8e6a083, vendored for the cut-over proofs and pinned by sha256 in
+# backend/tests/integration/cutover_helpers.py: LF on every checkout, so the hash holds on Windows too.
+backend/tests/integration/fixtures/prod_8e6a083_foxy_verify.py  text eol=lf
+backend/tests/integration/fixtures/prod_8e6a083_models.py       text eol=lf
